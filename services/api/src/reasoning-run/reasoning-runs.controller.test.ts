@@ -183,6 +183,7 @@ function fakePrisma(
     Object.entries(where).every(([column, value]) => row[column] === value);
 
   const prisma = {
+    f3ExecutionAttempt: { findFirst: async () => null },
     reasoningRun: {
       findFirst: async ({ where, select }: any) => {
         state.queries.push(where);

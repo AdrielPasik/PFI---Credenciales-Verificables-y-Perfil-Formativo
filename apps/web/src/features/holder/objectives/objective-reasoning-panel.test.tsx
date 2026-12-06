@@ -183,10 +183,16 @@ describe('lifecycle del analisis', () => {
     expect(screen.queryByRole('button', { name: 'Continuar analisis' })).toBeNull();
     expect(screen.queryByRole('button', { name: /Reintentar/ })).toBeNull();
     expect(mocks.executeRun).not.toHaveBeenCalled();
-    // La limitacion se dice, y la salida segura es un run nuevo.
-    expect(
-      screen.getByRole('button', { name: 'Iniciar un analisis nuevo' })
-    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Iniciar un analisis nuevo' })).toBeNull();
+  });
+
+  it('un intento incierto requiere revision y no ofrece volver a ejecutar', async () => {
+    mocks.listRuns.mockResolvedValue([summary({ status: 'running' })]);
+    mocks.getRun.mockResolvedValue(detail({ status: 'running', requiresReview: true, requirementResults: null, completedAtLabel: null }));
+    renderPanel();
+    await screen.findByText('Este analisis requiere revision.');
+    expect(screen.queryByRole('button', { name: 'Iniciar un analisis nuevo' })).toBeNull();
+    expect(mocks.executeRun).not.toHaveBeenCalled();
   });
 
   it('un run failed no se reejecuta en la misma fila', async () => {

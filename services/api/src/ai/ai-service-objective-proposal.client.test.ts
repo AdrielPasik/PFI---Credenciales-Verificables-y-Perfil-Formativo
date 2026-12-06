@@ -82,6 +82,19 @@ const input = (overrides: Record<string, unknown> = {}) =>
     ...overrides
   }) as never;
 
+test('la propuesta permite 330 segundos sin modificar el timeout general', async (context) => {
+  configureAiEnv(context);
+  captureFetch(context);
+  const original = globalThis.setTimeout;
+  const delays: number[] = [];
+  context.mock.method(globalThis, 'setTimeout', ((callback: any, delay?: number, ...args: any[]) => {
+    delays.push(delay ?? 0);
+    return original(callback, delay, ...args);
+  }) as typeof setTimeout);
+  await new AiServiceClient().proposeObjectiveRequirements(input());
+  assert.deepEqual(delays, [330_000]);
+});
+
 async function expectTransportCode(
   context: TestContext,
   status: number,

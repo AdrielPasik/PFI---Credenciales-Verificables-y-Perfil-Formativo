@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { Prisma } from '@prisma/client';
+import { attachClaimTransaction } from './__fixtures__/claim-transaction.fake';
 
 import {
   eligibleRunStatusFor,
@@ -62,6 +63,7 @@ function fakePrisma(run: Record<string, unknown> = {}) {
       }
     }
   };
+  attachClaimTransaction(prisma, () => state.run);
   return { service: new ReasoningRunExecutionClaimService(prisma as never), state };
 }
 
@@ -133,7 +135,7 @@ test('un run inexistente se distingue de uno no reclamable', async () => {
 // startedAt
 // ---------------------------------------------------------------------------
 
-test('startedAt marca el PRIMER intento y sobrevive al reintento', async () => {
+test('startedAt se conserva y un intento abierto impide un nuevo reclamo', async () => {
   const { service, state } = fakePrisma();
 
   const first = await service.claim(RUN_ID);
@@ -141,11 +143,11 @@ test('startedAt marca el PRIMER intento y sobrevive al reintento', async () => {
   const primerIntento = state.run!.startedAt;
 
   await service.releaseForRetry((first as { claim: ReasoningRunExecutionClaim }).claim);
-  assert.equal(state.run!.status, 'pending');
+  assert.equal(state.run!.status, 'running');
   assert.equal(state.run!.startedAt, primerIntento);
 
   const second = await service.claim(RUN_ID);
-  assert.equal(second.kind, 'CLAIMED');
+  assert.equal(second.kind, 'NOT_CLAIMABLE');
   assert.equal(state.run!.startedAt, primerIntento);
 });
 
@@ -153,12 +155,12 @@ test('startedAt marca el PRIMER intento y sobrevive al reintento', async () => {
 // Liberación y fallo
 // ---------------------------------------------------------------------------
 
-test('releaseForRetry devuelve el run a pending sin marcar fallo', async () => {
+test('releaseForRetry conserva el run bloqueado sin marcar fallo', async () => {
   const { service, state } = fakePrisma();
   const outcome = await service.claim(RUN_ID);
   await service.releaseForRetry((outcome as { claim: ReasoningRunExecutionClaim }).claim);
 
-  assert.equal(state.run!.status, 'pending');
+  assert.equal(state.run!.status, 'running');
   assert.equal(state.run!.failureCode, null);
   assert.equal(state.run!.failedAt, null);
   assert.equal(state.run!.resultArtifact, null);
@@ -186,7 +188,7 @@ test('un fallo tardio NO degrada un run ya completado', async () => {
   state.run!.status = 'completed';
   state.run!.resultArtifact = { schemaVersion: 'reasoning_run_result_v1' };
 
-  await service.failClaimed(claim, 'reasoning_provider_invalid_output');
+  await assert.rejects(() => service.failClaimed(claim, 'reasoning_provider_invalid_output'), /execution_claim_no_longer_owned/);
 
   assert.equal(state.run!.status, 'completed');
   assert.equal(state.run!.failureCode, null);
@@ -200,7 +202,7 @@ test('un release tardio NO reabre un run ya completado', async () => {
   state.run!.status = 'completed';
   state.run!.resultArtifact = { schemaVersion: 'reasoning_run_result_v1' };
 
-  await service.releaseForRetry(claim);
+  await assert.rejects(() => service.releaseForRetry(claim), /execution_claim_no_longer_owned/);
   assert.equal(state.run!.status, 'completed');
 });
 
@@ -212,7 +214,7 @@ test('un release tardio NO reabre un run ya fallido', async () => {
   state.run!.status = 'failed';
   state.run!.failureCode = 'reasoning_provider_invalid_output';
 
-  await service.releaseForRetry(claim);
+  await assert.rejects(() => service.releaseForRetry(claim), /execution_claim_no_longer_owned/);
   assert.equal(state.run!.status, 'failed');
 });
 

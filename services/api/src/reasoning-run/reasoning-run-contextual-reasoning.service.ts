@@ -1,8 +1,10 @@
 /**
  * Ejecución productiva del razonamiento contextual — slice F3.5.
  *
- * UNA LLAMADA POR REQUIREMENT, en el orden del snapshot del Objective, cortando
- * en el primero que falla.
+ * UNA LLAMADA POR REQUIREMENT. El modo predeterminado es secuencial; la
+ * concurrencia experimental puede iniciar hasta tres llamadas a la vez.
+ * Ante un fallo no se inicia trabajo nuevo y se drenan las promesas locales.
+ * Un timeout local no confirma la finalizacion del trabajo remoto.
  *
  *     req_01 → llamada 1 ─┐
  *     req_02 → llamada 2  ├─ éxito ⇒ agregado transitorio para F3.6
@@ -91,6 +93,7 @@ import {
 import {
   REASONING_CONTEXTUAL_AUTHORITY_UNUSABLE,
   REASONING_CONTEXTUAL_REASONING_INVALID_OUTPUT,
+  ContextualReasoningStageError,
   failContextualStage
 } from './reasoning-run-contextual-reasoning.errors';
 import {
@@ -120,6 +123,16 @@ interface RunRow {
   evidenceUnitsArtifact: unknown;
   resultArtifact: unknown;
   executionMetadata: unknown;
+}
+
+class DeferredContextualFailure extends Error {
+  constructor(
+    readonly failureCode: string,
+    readonly stageCode: 'EXECUTION_PLAN_MISMATCH' | 'PROVIDER_INVALID_OUTPUT' | 'PROVIDER_CONFIGURATION_FAILURE' | 'PERSISTED_AUTHORITY_UNUSABLE',
+    readonly invariant: string,
+    readonly requirementId: string,
+    readonly callsMade: number
+  ) { super(invariant); }
 }
 
 export type EffectiveModelVerification = 'MATCH' | 'UNAVAILABLE';
@@ -170,7 +183,7 @@ export class ReasoningRunContextualReasoningService {
 
     const { definition, analysis, evidenceUnits } = await this.loadVerifiedAuthorities(run);
 
-    const metadata = await this.ensureExecutionPlan(run);
+    const metadata = await this.ensureExecutionPlan(run, claim);
     const plan = await this.requireMatchingContextualPlan(
       reasoningRunId,
       metadata.contextualReasoning
@@ -184,30 +197,38 @@ export class ReasoningRunContextualReasoningService {
     const preparation = this.toTransportPreparation(evidenceUnits);
 
     const results: ContextualRequirementResult[] = [];
-    let verification: EffectiveModelVerification | null = null;
+    const verifications: (EffectiveModelVerification | null)[] = [];
     let callsMade = 0;
+    let nextIndex = 0;
+    let stopped = false;
+    const failures: Array<{ index: number; error: unknown }> = [];
+    const configured = process.env.CONTEXTUAL_REASONING_CONCURRENCY;
+    const concurrency = configured === '2' ? 2 : 1;
 
     // ORDEN DEL SNAPSHOT. No orden de Prisma, ni de dificultad, ni de relevancia:
     // el orden en que la persona confirmó sus Requirements.
-    for (const requirement of definition.requirements) {
+    const worker = async (): Promise<void> => {
+    while (!stopped && nextIndex < definition.requirements.length) {
+      const index = nextIndex++;
+      const requirement = definition.requirements[index];
       const analysisRequirement = analysisByRequirementId.get(requirement.requirementId);
       if (!analysisRequirement) {
         // El verificador cruzado ya garantiza la cobertura completa; si igual
         // faltara, es corrupción y no un caso a tolerar.
-        return await this.failTerminally(
-          reasoningRunId,
+        stopped = true;
+        failures.push({ index, error: new DeferredContextualFailure(
           REASONING_CONTEXTUAL_AUTHORITY_UNUSABLE,
           'PERSISTED_AUTHORITY_UNUSABLE',
           'every_confirmed_requirement_must_be_analysed',
           requirement.requirementId,
           callsMade
-        );
+        ) });
+        return;
       }
 
-      let envelope: unknown;
       try {
         callsMade += 1;
-        envelope = await this.ai.analyzeContextualReasoning({
+        const { result, modelVerification } = await this.processRequirement({
           schemaVersion: CONTEXTUAL_REASONING_REQUEST_SCHEMA_VERSION,
           executionPlan: plan,
           objectiveContext: definition.objectiveContext,
@@ -226,26 +247,39 @@ export class ReasoningRunContextualReasoningService {
           sources,
           preparation,
           correlationId: reasoningRunId
-        });
+        }, reasoningRunId, analysisRequirement, requirement.requirementText,
+        evidenceUnits, callsMade);
+        verifications[index] = modelVerification;
+        results[index] = result;
       } catch (error: unknown) {
-        return await this.handleTransportFailure(
-          reasoningRunId,
-          error,
-          requirement.requirementId,
-          callsMade
-        );
+        stopped = true;
+        failures.push({ index, error });
       }
-
-      const { result, modelVerification } = await this.readAndVerifyEnvelope(
-        reasoningRunId,
-        envelope,
-        analysisRequirement,
-        requirement.requirementText,
-        evidenceUnits,
-        callsMade
-      );
-      verification = modelVerification;
-      results.push(result);
+    }
+    };
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
+    if (stopped) {
+      // A known terminal failure must not be masked by a retryable failure.
+      // Within the selected class, snapshot order makes the choice reproducible.
+      const terminal = failures.filter((failure) => failure.error instanceof DeferredContextualFailure);
+      const candidates = terminal.length > 0 ? terminal : failures;
+      const firstError = candidates.reduce((a, b) => a.index < b.index ? a : b).error;
+      if (failures.length > 1) {
+        this.logger.warn({ event: 'contextual_multiple_failures', reasoningRunReference: reasoningRunId, observedFailures: failures.length });
+      }
+      if (firstError instanceof DeferredContextualFailure) {
+        return await this.failTerminally(reasoningRunId, firstError.failureCode, firstError.stageCode,
+          firstError.invariant, firstError.requirementId, callsMade);
+      }
+      if (firstError instanceof ContextualReasoningStageError) {
+        throw new ContextualReasoningStageError(firstError.code, {
+          invariant: firstError.invariant,
+          reasoningRunId: firstError.reasoningRunId,
+          requirementId: firstError.requirementId,
+          providerCallsMade: callsMade
+        });
+      }
+      throw firstError;
     }
 
     return {
@@ -257,8 +291,29 @@ export class ReasoningRunContextualReasoningService {
         callsMade
       ),
       providerCallsMade: callsMade,
-      effectiveModelVerification: verification
+      effectiveModelVerification: verifications[verifications.length - 1] ?? null
     };
+  }
+
+  private async processRequirement(
+    request: Parameters<AiServiceClient['analyzeContextualReasoning']>[0],
+    reasoningRunId: string,
+    analysisRequirement: ObjectiveAnalysisRequirement,
+    requirementText: string,
+    evidenceUnits: VerifiedEvidenceUnits,
+    callsMade: number
+  ): Promise<{ result: ContextualRequirementResult; modelVerification: EffectiveModelVerification | null }> {
+    let envelope: unknown;
+    try {
+      envelope = await this.ai.analyzeContextualReasoning(request);
+    } catch (error: unknown) {
+      return await this.handleTransportFailure(
+        reasoningRunId, error, analysisRequirement.requirementId, callsMade
+        );
+    }
+    return await this.readAndVerifyEnvelope(
+      reasoningRunId, envelope, analysisRequirement, requirementText, evidenceUnits, callsMade
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -496,7 +551,8 @@ export class ReasoningRunContextualReasoningService {
   // -------------------------------------------------------------------------
 
   private async ensureExecutionPlan(
-    run: RunRow
+    run: RunRow,
+    claim?: ReasoningRunExecutionClaim
   ): Promise<VerifiedReasoningExecutionMetadata> {
     if (run.executionMetadata !== null) {
       const artifacts = await this.slots.readReasoningRunArtifacts(run.id);
@@ -518,7 +574,7 @@ export class ReasoningRunContextualReasoningService {
       objectiveAnalysis: this.stagePlan(OBJECTIVE_ANALYSIS_STAGE_IDENTITY, model),
       evidenceUnits: this.stagePlan(EVIDENCE_UNITS_STAGE_IDENTITY, model),
       contextualReasoning: this.stagePlan(CONTEXTUAL_REASONING_STAGE_IDENTITY, model)
-    });
+    }, claim);
   }
 
   private stagePlan(
@@ -599,8 +655,7 @@ export class ReasoningRunContextualReasoningService {
 
     switch (error.code) {
       case 'EXECUTION_PLAN_MISMATCH':
-        return await this.failTerminally(
-          reasoningRunId,
+        throw new DeferredContextualFailure(
           REASONING_EXECUTION_PLAN_MISMATCH,
           'EXECUTION_PLAN_MISMATCH',
           'ai_service_rejected_the_frozen_plan',
@@ -618,8 +673,7 @@ export class ReasoningRunContextualReasoningService {
           reasoningRunReference: reasoningRunId,
           requirementReference: requirementId,
         });
-        return await this.failTerminally(
-          reasoningRunId,
+        throw new DeferredContextualFailure(
           REASONING_CONTEXTUAL_REASONING_INVALID_OUTPUT,
           'PROVIDER_INVALID_OUTPUT',
           'provider_responded_in_full_with_a_non_conforming_output',
@@ -627,8 +681,7 @@ export class ReasoningRunContextualReasoningService {
           callsMade
         );
       case 'PROVIDER_CONFIGURATION_FAILURE':
-        return await this.failTerminally(
-          reasoningRunId,
+        throw new DeferredContextualFailure(
           REASONING_PROVIDER_CONFIGURATION_INVALID,
           'PROVIDER_CONFIGURATION_FAILURE',
           'provider_deterministically_rejected_the_frozen_plan',
@@ -709,8 +762,7 @@ export class ReasoningRunContextualReasoningService {
       return { result, modelVerification };
     } catch (error: unknown) {
       if (error instanceof ReasoningRunArtifactError) {
-        return await this.failTerminally(
-          reasoningRunId,
+        throw new DeferredContextualFailure(
           REASONING_CONTEXTUAL_REASONING_INVALID_OUTPUT,
           'PROVIDER_INVALID_OUTPUT',
           'contextual_output_does_not_verify_against_the_frozen_authorities',

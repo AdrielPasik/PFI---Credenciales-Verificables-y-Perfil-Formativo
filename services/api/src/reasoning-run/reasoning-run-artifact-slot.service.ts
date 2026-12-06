@@ -29,7 +29,7 @@ import { Inject, Injectable, Optional } from '@nestjs/common';
 import { Prisma, ReasoningRunStatus } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
-import { REASONING_RUN_TABLE, holderReasoningRunTable, type ReasoningRunTable } from './reasoning-run-table';
+import { REASONING_RUN_TABLE, holderReasoningRunTable, verificationRunTable, type ReasoningRunTable } from './reasoning-run-table';
 import { canonicalJson } from '../source-extraction/canonical-json';
 import { verifyObjectiveDefinitionArtifact } from '../objectives/objective-definition.validator';
 import { verifyEvidenceUnitsArtifact } from './evidence-units-artifact.validator';
@@ -185,7 +185,8 @@ export class ReasoningRunArtifactSlotService {
       'objectiveAnalysisArtifact',
       analysis,
       verifyObjectiveAnalysisArtifact,
-      eligibleRunStatusFor(claim)
+      eligibleRunStatusFor(claim),
+      claim
     );
   }
 
@@ -228,7 +229,8 @@ export class ReasoningRunArtifactSlotService {
       'evidenceUnitsArtifact',
       evidenceUnits,
       verifyEvidenceUnitsArtifact,
-      eligibleRunStatusFor(claim)
+      eligibleRunStatusFor(claim),
+      claim
     );
   }
 
@@ -243,16 +245,10 @@ export class ReasoningRunArtifactSlotService {
     reasoningRunId: string,
     candidate: unknown
   ): Promise<VerifiedReasoningRunResult> {
-    const result = await this.verifyResultArtifactCandidate(
-      reasoningRunId,
-      candidate
-    );
-    return this.fill(
-      reasoningRunId,
-      'resultArtifact',
-      result,
-      verifyReasoningRunResultArtifact
-    );
+    await this.verifyResultArtifactCandidate(reasoningRunId, candidate);
+    return failSlot('RUN_NOT_ELIGIBLE_FOR_STAGE_WRITE', {
+      invariant: 'result_requires_atomic_execution_finalization', reasoningRunId, slot: 'resultArtifact'
+    });
   }
 
   /**
@@ -302,7 +298,8 @@ export class ReasoningRunArtifactSlotService {
    */
   public async fillExecutionMetadata(
     reasoningRunId: string,
-    candidate: unknown
+    candidate: unknown,
+    claim?: ReasoningRunExecutionClaim
   ): Promise<VerifiedReasoningExecutionMetadata> {
     await this.loadRun(reasoningRunId);
     const metadata = verifyReasoningExecutionMetadata(candidate);
@@ -310,7 +307,9 @@ export class ReasoningRunArtifactSlotService {
       reasoningRunId,
       'executionMetadata',
       metadata,
-      verifyReasoningExecutionMetadata
+      verifyReasoningExecutionMetadata,
+      eligibleRunStatusFor(claim),
+      claim
     );
   }
 
@@ -426,8 +425,40 @@ export class ReasoningRunArtifactSlotService {
      * exactamente un estado elegible por llamada—, sino que se desplaza junto con
      * quien probo ser el duenio.
      */
-    eligibleStatus: ReasoningRunStatus | null = null
+    eligibleStatus: ReasoningRunStatus | null = null,
+    claim?: ReasoningRunExecutionClaim
   ): Promise<T> {
+    if (claim !== undefined) {
+      const product = this.table.kind === 'verification' ? 'VERIFIER' : 'HOLDER';
+      if (claim.product !== product || claim.reasoningRunId !== reasoningRunId || !claim.attemptId || !claim.ownerId || !Number.isInteger(claim.generation) || claim.generation < 1) {
+        failSlot('EXECUTION_OWNERSHIP_LOST', { invariant: 'claim_identity_must_match_run', reasoningRunId, slot });
+      }
+      const tableName = product === 'HOLDER' ? Prisma.raw('"ReasoningRun"') : Prisma.raw('"VerificationRun"');
+      const runColumn = product === 'HOLDER' ? Prisma.raw('"reasoningRunId"') : Prisma.raw('"verificationRunId"');
+      return this.prisma.$transaction(async tx => {
+        const lockedRun = await tx.$queryRaw<Array<{ status: ReasoningRunStatus; failureCode: string | null }>>(
+          Prisma.sql`SELECT "status", "failureCode" FROM ${tableName} WHERE "id" = ${reasoningRunId} FOR UPDATE`
+        );
+        if (lockedRun.length !== 1 || lockedRun[0].status !== ReasoningRunStatus.running || lockedRun[0].failureCode !== null) {
+          failSlot('EXECUTION_OWNERSHIP_LOST', { invariant: 'run_must_be_running', reasoningRunId, slot });
+        }
+        const lockedAttempt = await tx.$queryRaw<Array<{ id: string }>>(
+          Prisma.sql`SELECT "id" FROM "F3ExecutionAttempt" WHERE "id" = ${claim.attemptId} AND ${runColumn} = ${reasoningRunId} AND "ownerId" = ${claim.ownerId} AND "generation" = ${claim.generation} AND "status" = 'active' FOR UPDATE`
+        );
+        if (lockedAttempt.length !== 1) failSlot('EXECUTION_OWNERSHIP_LOST', { invariant: 'active_attempt_must_own_run', reasoningRunId, slot });
+        const table = product === 'HOLDER' ? holderReasoningRunTable(tx) : verificationRunTable(tx);
+        const updated = await table.runs.updateMany({
+          where: { id: reasoningRunId, [slot]: { equals: Prisma.DbNull }, status: ReasoningRunStatus.running, failureCode: null },
+          data: { [slot]: verified as never }
+        });
+        if (updated.count === 1) return verified;
+        const run = await table.runs.findUnique({ where: { id: reasoningRunId }, select: { [slot]: true } });
+        const persisted = this.verifyPersistedSlot(reasoningRunId, slot, (run as unknown as Record<SlotColumn, unknown>)?.[slot], verify);
+        if (persisted === null) failSlot('STAGE_ARTIFACT_SLOT_INCONSISTENT', { invariant: 'conditional_fill_did_not_apply_on_an_absent_slot', reasoningRunId, slot });
+        if (canonicalJson(persisted) === canonicalJson(verified)) return persisted;
+        failSlot('STAGE_ARTIFACT_CONFLICT', { invariant: 'stage_slot_already_filled_with_a_different_artifact', reasoningRunId, slot });
+      });
+    }
     const eligible =
       eligibleStatus === null ? {} : { status: eligibleStatus, failureCode: null };
 
@@ -436,7 +467,7 @@ export class ReasoningRunArtifactSlotService {
     // computada TypeScript no lo veia —la clave ensancha el tipo—, asi que el
     // CAS habria fallado en runtime en vez de en compilacion.
     const filled = await this.table.runs.updateMany({
-      where: { id: reasoningRunId, [slot]: { equals: Prisma.DbNull }, ...eligible },
+      where: { id: reasoningRunId, [slot]: { equals: Prisma.DbNull }, ...eligible, ...(eligibleStatus === ReasoningRunStatus.pending ? { operationalAttempts: { none: { status: { in: ['active', 'uncertain'] } } } } : {}) },
       data: { [slot]: verified as never }
     });
 

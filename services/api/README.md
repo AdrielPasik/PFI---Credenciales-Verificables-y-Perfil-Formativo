@@ -1210,3 +1210,18 @@ no certifica el contenido académico ni sustituye las reglas de emisión.
   grant revocado, vencido o inválido responde como perfil no disponible.
 - La lectura puede construir una narrativa prudente para perfiles previos que
   no la hubieran persistido; no modifica el perfil durante un `GET`.
+
+## Ejecución de razonamiento contextual
+
+`CONTEXTUAL_REASONING_CONCURRENCY` admite 1 o 2 solicitudes simultáneas; el
+valor predeterminado y cualquier valor no reconocido equivalen a 1. Antes de
+habilitar 2 en un entorno, deben verificarse su capacidad y los límites del
+proveedor. El modelo debe coincidir entre `REASONING_EXECUTION_MODEL` y los
+modelos configurados para las tres etapas del servicio de IA.
+
+El timeout predeterminado del cliente de IA es de 60 segundos; el adaptador
+contextual usa 180 segundos. Los valores efectivos deben revisarse junto con
+los límites de proxy y servidor antes de desplegar. Un timeout local no prueba
+que la operación remota haya finalizado y no justifica reintentar de inmediato.
+El presupuesto de salida no se configura mediante esta opción y debe
+acordarse y registrarse antes de una ejecución facturable.

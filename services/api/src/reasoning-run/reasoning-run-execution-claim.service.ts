@@ -14,51 +14,21 @@
  * después sólo una gane el CAS final. La exclusión tiene que ocurrir ANTES de la
  * primera llamada.
  *
- * MECANISMO. El compare-and-set `pending → running`, que es el primitivo de
- * concurrencia que este repositorio ya usa en producción: `AnalysisRunExecutionService`
- * reclama con exactamente el mismo `updateMany` + `count !== 1`. No se inventa
- * nada nuevo ni se agrega una columna.
+ * La adquisicion bloquea la fila del run y crea su intento en una transaccion.
+ * Una claim abierta o incierta impide otra adquisicion. El heartbeat vencido no
+ * demuestra la finalizacion remota y no autoriza un nuevo intento.
  *
- *     ganador   count === 1  → obtiene la claim, puede ejecutar
- *     perdedor  count === 0  → 0 llamadas al proveedor, no ejecuta etapas
- *
- * RECUPERACIÓN — LIMITACIÓN CONSCIENTE Y DOCUMENTADA.
- *
- *     NON_RECOVERABLE_RUNNING_CLAIM
- *
- * El schema de `ReasoningRun` NO tiene token de dueño, epoch, lease ni heartbeat.
- * Auditado columna por columna: `status`, `startedAt`, `completedAt`, `failedAt`,
- * `failureCode` y los cuatro slots `Json?`. Con eso NO se puede distinguir
- * "el dueño sigue vivo y su llamada al proveedor está tardando" de "el dueño
- * murió", así que cualquier reclamo por TTL sería robar un run que quizá sigue
- * ejecutando —y comprar sus observaciones dos veces—.
- *
- * Por eso una claim NUNCA se roba. Si el proceso muere con el run en `running`,
- * el run queda en `running` y una nueva ejecución exige un ReasoningRun NUEVO.
- * Es coherente con el contrato epistemológico del proyecto: cada ejecución
- * materialmente nueva es un run nuevo. Se sacrifica la recuperación del mismo run
- * para no introducir TTLs arbitrarios, maquinaria de lease ni escrituras de
- * dueños zombis.
- *
- * `startedAt` NO SIRVE PARA DETECTAR DUEÑOS MUERTOS, y además tiene una semántica
- * propia bajo reintento técnico del mismo run:
- *
- *     startedAt = primer intento productivo de ESTE ReasoningRun
- *
- *     primera claim pending → running     se fija si es NULL
- *     reset transitorio running → pending se preserva
- *     reclaim posterior pending → running NO se sobreescribe
- *
- * Es la única lectura compatible con el modelo actual, que no guarda historial de
- * intentos: interpretarlo como "el intento en curso empezó acá" afirmaría algo
- * que la fila no puede sostener.
+ * El token persistido todavia no protege las escrituras posteriores: conectar el
+ * fencing y cerrar los intentos al finalizar requiere una intervencion separada.
  */
 
 import { Inject, Injectable, Optional } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import { Prisma, ReasoningRunStatus } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
 import { REASONING_RUN_TABLE, holderReasoningRunTable, type ReasoningRunTable } from './reasoning-run-table';
+import { holderHasCompetingExecution } from './holder-execution-exclusion';
 
 /**
  * Testigo de que ESTA ejecución ganó el CAS.
@@ -77,19 +47,27 @@ export class ReasoningRunExecutionClaim {
   private constructor(
     public readonly reasoningRunId: string,
     /** Primer intento productivo del run, no el de este intento. */
-    public readonly startedAt: Date
+    public readonly startedAt: Date,
+    public readonly product: 'HOLDER' | 'VERIFIER',
+    public readonly attemptId: string,
+    public readonly ownerId: string,
+    public readonly generation: number
   ) {}
 
   /** @internal Sólo `ReasoningRunExecutionClaimService` posee el token. */
   public static mint(
     token: symbol,
     reasoningRunId: string,
-    startedAt: Date
+    startedAt: Date,
+    product: 'HOLDER' | 'VERIFIER' = 'HOLDER',
+    attemptId = '',
+    ownerId = '',
+    generation = 0
   ): ReasoningRunExecutionClaim {
     if (token !== MINT_TOKEN) {
       throw new Error('reasoning_run_execution_claim_cannot_be_forged');
     }
-    return new ReasoningRunExecutionClaim(reasoningRunId, startedAt);
+    return new ReasoningRunExecutionClaim(reasoningRunId, startedAt, product, attemptId, ownerId, generation);
   }
 }
 
@@ -141,75 +119,57 @@ export class ReasoningRunExecutionClaimService {
    */
   public async claim(reasoningRunId: string): Promise<ClaimOutcome> {
     const claimedAt = new Date();
-    const won = await this.table.runs.updateMany({
-      where: {
-        id: reasoningRunId,
-        status: ReasoningRunStatus.pending,
-        failureCode: null,
-        resultArtifact: { equals: Prisma.DbNull }
-      },
-      data: { status: ReasoningRunStatus.running }
+    const product = this.table.kind === 'verification' ? 'VERIFIER' : 'HOLDER';
+    const tableName = product === 'HOLDER' ? Prisma.raw('"ReasoningRun"') : Prisma.raw('"VerificationRun"');
+    const attemptId = randomUUID();
+    const ownerId = randomUUID();
+    return this.prisma.$transaction(async tx => {
+      if (product === 'HOLDER') {
+        const competing = await holderHasCompetingExecution(tx, reasoningRunId);
+        if (competing === null) return { kind: 'RUN_NOT_FOUND' } as const;
+        if (competing) return { kind: 'NOT_CLAIMABLE', status: ReasoningRunStatus.running } as const;
+      }
+      const rows = await tx.$queryRaw<Array<{ status: ReasoningRunStatus; failureCode: string | null; hasResult: boolean; startedAt: Date | null }>>(
+        Prisma.sql`SELECT "status", "failureCode", ("resultArtifact" IS NOT NULL) AS "hasResult", "startedAt" FROM ${tableName} WHERE "id" = ${reasoningRunId} FOR UPDATE`
+      );
+      if (rows.length === 0) return { kind: 'RUN_NOT_FOUND' } as const;
+      const run = rows[0];
+      const scope = product === 'HOLDER' ? { reasoningRunId } : { verificationRunId: reasoningRunId };
+      const active = await tx.f3ExecutionAttempt.findFirst({ where: { ...scope, status: { in: ['active', 'uncertain'] } }, select: { id: true } });
+      if (run.status !== ReasoningRunStatus.pending || run.failureCode !== null || run.hasResult || active !== null) return { kind: 'NOT_CLAIMABLE', status: run.status } as const;
+      const previous = await tx.f3ExecutionAttempt.aggregate({ where: scope, _max: { generation: true } });
+      const generation = (previous._max.generation ?? 0) + 1;
+      await tx.f3ExecutionAttempt.create({ data: { id: attemptId, ...scope, ownerId, generation, status: 'active', startedAt: claimedAt, heartbeatAt: claimedAt } });
+      const update = { where: { id: reasoningRunId, status: ReasoningRunStatus.pending, failureCode: null, resultArtifact: { equals: Prisma.DbNull } }, data: { status: ReasoningRunStatus.running, startedAt: run.startedAt ?? claimedAt } };
+      const won = product === 'HOLDER' ? await tx.reasoningRun.updateMany(update) : await tx.verificationRun.updateMany(update);
+      if (won.count !== 1) throw new Error('execution_claim_transition_failed');
+      return { kind: 'CLAIMED', claim: ReasoningRunExecutionClaim.mint(MINT_TOKEN, reasoningRunId, run.startedAt ?? claimedAt, product, attemptId, ownerId, generation) } as const;
     });
-
-    if (won.count !== 1) {
-      const run = await this.table.runs.findUnique({
-        where: { id: reasoningRunId },
-        select: { status: true }
-      });
-      if (run === null) return { kind: 'RUN_NOT_FOUND' };
-      return { kind: 'NOT_CLAIMABLE', status: run.status };
-    }
-
-    // Segundo write, y a propósito separado: `startedAt` es SET-IF-NULL y Prisma
-    // no expresa eso en el mismo `updateMany` que ya usa `status` como condición.
-    // Es seguro porque sólo el ganador llega acá y nadie más puede estar en
-    // `running` para esta fila.
-    await this.table.runs.updateMany({
-      where: {
-        id: reasoningRunId,
-        status: ReasoningRunStatus.running,
-        startedAt: null
-      },
-      data: { startedAt: claimedAt }
-    });
-
-    const run = await this.table.runs.findUnique({
-      where: { id: reasoningRunId },
-      select: { startedAt: true }
-    });
-
-    return {
-      kind: 'CLAIMED',
-      claim: ReasoningRunExecutionClaim.mint(
-        MINT_TOKEN,
-        reasoningRunId,
-        run?.startedAt ?? claimedAt
-      )
-    };
   }
 
   /**
-   * Devuelve el run a `pending` tras un fallo TRANSITORIO.
-   *
-   * Es la ÚLTIMA acción del intento: quien la llama ya terminó y no vuelve a
-   * escribir. Eso es lo que hace que un dueño anterior no pueda pisar al
-   * siguiente —no hay ventana en la que el intento viejo siga trabajando después
-   * de soltar la claim—, y es una propiedad de la ESTRUCTURA del orquestador, no
-   * algo que la base pueda hacer cumplir sin un token de intento.
-   *
-   * `startedAt` se preserva: el run ya empezó, y esto es un reintento del mismo.
+   * Registra incertidumbre sin devolver el run a `pending`.
+   * Se conserva el nombre historico para no alterar los llamadores existentes.
    */
   public async releaseForRetry(
     claim: ReasoningRunExecutionClaim
   ): Promise<void> {
-    await this.table.runs.updateMany({
-      where: {
-        id: claim.reasoningRunId,
-        status: ReasoningRunStatus.running,
-        failureCode: null,
-        resultArtifact: { equals: Prisma.DbNull }
-      },
-      data: { status: ReasoningRunStatus.pending }
+    const product = this.table.kind === 'verification' ? 'VERIFIER' : 'HOLDER';
+    if (claim.product !== product || !claim.attemptId || !claim.ownerId || !Number.isInteger(claim.generation) || claim.generation < 1) {
+      throw new Error('execution_claim_identity_invalid');
+    }
+    const tableName = product === 'HOLDER' ? Prisma.raw('"ReasoningRun"') : Prisma.raw('"VerificationRun"');
+    await this.prisma.$transaction(async tx => {
+      const runs = await tx.$queryRaw<Array<{ status: ReasoningRunStatus }>>(
+        Prisma.sql`SELECT "status" FROM ${tableName} WHERE "id" = ${claim.reasoningRunId} FOR UPDATE`
+      );
+      if (runs.length !== 1 || runs[0].status !== ReasoningRunStatus.running) throw new Error('execution_claim_no_longer_owned');
+      const scope = product === 'HOLDER' ? { reasoningRunId: claim.reasoningRunId } : { verificationRunId: claim.reasoningRunId };
+      const changed = await tx.f3ExecutionAttempt.updateMany({
+        where: { id: claim.attemptId, ownerId: claim.ownerId, generation: claim.generation, status: 'active', ...scope },
+        data: { status: 'uncertain', uncertaintyCode: 'remote_state_unknown' }
+      });
+      if (changed.count !== 1) throw new Error('execution_claim_no_longer_owned');
     });
   }
 
@@ -223,18 +183,24 @@ export class ReasoningRunExecutionClaimService {
     claim: ReasoningRunExecutionClaim,
     failureCode: string
   ): Promise<void> {
-    await this.table.runs.updateMany({
-      where: {
-        id: claim.reasoningRunId,
-        status: ReasoningRunStatus.running,
-        failureCode: null,
-        resultArtifact: { equals: Prisma.DbNull }
-      },
-      data: {
-        status: ReasoningRunStatus.failed,
-        failureCode,
-        failedAt: new Date()
-      }
+    const product = this.table.kind === 'verification' ? 'VERIFIER' : 'HOLDER';
+    if (claim.product !== product || !claim.attemptId || !claim.ownerId || !Number.isInteger(claim.generation) || claim.generation < 1) throw new Error('execution_claim_identity_invalid');
+    const tableName = product === 'HOLDER' ? Prisma.raw('"ReasoningRun"') : Prisma.raw('"VerificationRun"');
+    await this.prisma.$transaction(async tx => {
+      const runs = await tx.$queryRaw<Array<{ status: ReasoningRunStatus }>>(
+        Prisma.sql`SELECT "status" FROM ${tableName} WHERE "id" = ${claim.reasoningRunId} FOR UPDATE`
+      );
+      if (runs.length !== 1 || runs[0].status !== ReasoningRunStatus.running) throw new Error('execution_claim_no_longer_owned');
+      const scope = product === 'HOLDER' ? { reasoningRunId: claim.reasoningRunId } : { verificationRunId: claim.reasoningRunId };
+      const finishedAt = new Date();
+      const attempt = await tx.f3ExecutionAttempt.updateMany({
+        where: { id: claim.attemptId, ownerId: claim.ownerId, generation: claim.generation, status: 'active', ...scope },
+        data: { status: 'failed', finishedAt }
+      });
+      if (attempt.count !== 1) throw new Error('execution_claim_no_longer_owned');
+      const update = { where: { id: claim.reasoningRunId, status: ReasoningRunStatus.running, failureCode: null, resultArtifact: { equals: Prisma.DbNull } }, data: { status: ReasoningRunStatus.failed, failureCode, failedAt: finishedAt } };
+      const run = product === 'HOLDER' ? await tx.reasoningRun.updateMany(update) : await tx.verificationRun.updateMany(update);
+      if (run.count !== 1) throw new Error('execution_claim_transition_failed');
     });
   }
 }

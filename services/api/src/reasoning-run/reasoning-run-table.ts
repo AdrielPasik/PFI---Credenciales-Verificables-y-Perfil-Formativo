@@ -25,6 +25,7 @@ import { type Prisma } from '@prisma/client';
 type Client = Pick<Prisma.TransactionClient, 'reasoningRun' | 'reasoningRunInventoryItem'>;
 
 export interface ReasoningRunTable {
+  readonly kind: 'holder' | 'verification';
   readonly runs: Pick<Client['reasoningRun'], 'findUnique' | 'updateMany'>;
   readonly inventory: Pick<Client['reasoningRunInventoryItem'], 'findMany'>;
 }
@@ -35,6 +36,7 @@ export const REASONING_RUN_TABLE = Symbol('REASONING_RUN_TABLE');
 /** La tabla del holder: exactamente lo que el motor usaba antes del puerto. */
 export function holderReasoningRunTable(prisma: Client): ReasoningRunTable {
   return {
+    kind: 'holder',
     runs: prisma.reasoningRun,
     inventory: prisma.reasoningRunInventoryItem
   };
@@ -76,5 +78,5 @@ export function verificationRunTable(prisma: VerificationClient): ReasoningRunTa
     }) as unknown as ReasoningRunTable['inventory']['findMany']
   };
 
-  return { runs, inventory };
+  return { kind: 'verification', runs, inventory };
 }

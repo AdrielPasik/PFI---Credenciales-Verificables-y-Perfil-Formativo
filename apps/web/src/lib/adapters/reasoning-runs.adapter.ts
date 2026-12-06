@@ -432,6 +432,7 @@ export function adaptReasoningRunDetail(payload: unknown): ReasoningRunDetailVM 
       'reasoningRun.reasoningRunReference'
     ),
     status,
+    requiresReview: raw.requiresReview === true,
     objectiveReference: verbatimString(
       objective.objectiveReference,
       'reasoningRun.objective.objectiveReference'

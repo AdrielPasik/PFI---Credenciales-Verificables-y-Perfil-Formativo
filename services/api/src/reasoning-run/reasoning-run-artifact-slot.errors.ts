@@ -49,7 +49,8 @@ export const REASONING_RUN_SLOT_CODES = [
    * Se distingue de `STAGE_ARTIFACT_SLOT_INCONSISTENT` a proposito: aquel afirma
    * que algo imposible ocurrio; este afirma una carrera perdida, que es normal.
    */
-  'RUN_NOT_ELIGIBLE_FOR_STAGE_WRITE'
+  'RUN_NOT_ELIGIBLE_FOR_STAGE_WRITE',
+  'EXECUTION_OWNERSHIP_LOST'
 ] as const;
 
 export type ReasoningRunSlotCode = (typeof REASONING_RUN_SLOT_CODES)[number];
@@ -61,7 +62,8 @@ const SLOT_STATUS: Record<ReasoningRunSlotCode, HttpStatus> = {
   OBJECTIVE_SNAPSHOT_CORRUPT: HttpStatus.INTERNAL_SERVER_ERROR,
   PREVIOUS_STAGE_ARTIFACT_MISSING: HttpStatus.CONFLICT,
   STAGE_ARTIFACT_SLOT_INCONSISTENT: HttpStatus.INTERNAL_SERVER_ERROR,
-  RUN_NOT_ELIGIBLE_FOR_STAGE_WRITE: HttpStatus.CONFLICT
+  RUN_NOT_ELIGIBLE_FOR_STAGE_WRITE: HttpStatus.CONFLICT,
+  EXECUTION_OWNERSHIP_LOST: HttpStatus.CONFLICT
 };
 
 export interface ReasoningRunSlotDetail {

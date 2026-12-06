@@ -161,6 +161,15 @@ class OpenAIContextualReasoningProvider:
         return body
 
     def _extract_structured_output(self, body: dict[str, Any]) -> dict[str, Any]:
+        status = body.get("status")
+        if status == "incomplete":
+            details = body.get("incomplete_details")
+            reason = details.get("reason") if isinstance(details, dict) else None
+            if reason == "max_output_tokens":
+                raise ProviderInvalidOutputError("provider_response_incomplete_max_output_tokens")
+            raise ProviderInvalidOutputError("provider_response_incomplete")
+        if status is not None and status != "completed":
+            raise ProviderInvalidOutputError("provider_response_not_completed")
         texts: list[str] = []
         for item in body.get("output") or []:
             if not isinstance(item, dict):

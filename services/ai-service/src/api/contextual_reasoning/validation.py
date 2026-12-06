@@ -175,6 +175,18 @@ def validate_contextual_result(
 
     full_status = result["fullClaimAssessment"]["status"]
     observability_status = result["observabilityAssessment"]["observabilityStatus"]
+    if (result["observabilityAssessment"]["independentObservableSupport"] == "WEAKER_CLAIM"
+            and search["status"] == "NONE"):
+        results.append(
+            validation(
+                "SEMANTIC_CONSISTENCY",
+                "OBSERVABLE_WEAKER_CLAIM_WITHOUT_CANDIDATE",
+                "MANUAL_ADJUDICATION_REQUIRED",
+                requirement_id,
+                "observable_weaker_claim_without_identified_candidate",
+                affects_epistemic_state=False,
+            )
+        )
     search_required = (
         bool(analysis_requirement["evaluability"]["formativeEvidenceCapable"])
         and full_status == "NOT_REACHED"

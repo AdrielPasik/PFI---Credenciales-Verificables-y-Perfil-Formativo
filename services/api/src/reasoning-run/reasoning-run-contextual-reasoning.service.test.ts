@@ -336,7 +336,7 @@ function fakePrisma(
         const run = state.run;
         if (!run || run.id !== where.id) return { count: 0 };
         for (const [column, expected] of Object.entries(where)) {
-          if (column === 'id') continue;
+          if (column === 'id' || column === 'operationalAttempts') continue;
           if (!matchesFilter(run[column], expected)) return { count: 0 };
         }
         Object.assign(run, data);
@@ -434,6 +434,61 @@ const TWO = [
   { id: 'req_01', text: REQ_TEXT_A },
   { id: 'req_02', text: REQ_TEXT_B }
 ];
+
+test('seis requisitos conservan orden con maximo dos solicitudes', async (context) => {
+  withModel(context);
+  const previous = process.env.CONTEXTUAL_REASONING_CONCURRENCY;
+  process.env.CONTEXTUAL_REASONING_CONCURRENCY = '2';
+  context.after(() => { if (previous === undefined) delete process.env.CONTEXTUAL_REASONING_CONCURRENCY; else process.env.CONTEXTUAL_REASONING_CONCURRENCY = previous; });
+  const requirements = Array.from({ length: 6 }, (_, index) => ({ id: `req_0${index + 1}`, text: index % 2 ? REQ_TEXT_B : REQ_TEXT_A }));
+  const { prisma, state } = fakePrisma({ requirements });
+  let active = 0, maximum = 0;
+  let release: () => void = () => {};
+  let observed: () => void = () => {};
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const both = new Promise<void>(resolve => { observed = resolve; });
+  const ai = { analyzeContextualReasoning: async (input: AiCall) => {
+    active++; maximum = Math.max(maximum, active);
+    assert.equal(input.evidenceUnits.length, 1);
+    if (input.requirement.requirementId === 'req_01') await gate;
+    if (input.requirement.requirementId === 'req_02') observed();
+    active--;
+    return envelope(input.requirement.requirementId, BASIS_BY_TEXT[input.requirement.requirementText]);
+  } };
+  const pending = service(prisma, ai).generateContextualReasoningForRun(RUN_ID);
+  try { await both; } finally { release(); }
+  const result = await pending;
+  assert.equal(maximum, 2);
+  assert.equal(result.providerCallsMade, 6);
+  assert.deepEqual(result.contextualReasoning.requirementResults.map(x => x.requirementId), requirements.map(x => x.id));
+  assert.equal(state.run!.resultArtifact, null);
+});
+
+test('fallos concurrentes drenan solicitudes iniciadas sin iniciar una tercera', async (context) => {
+  withModel(context);
+  const previous = process.env.CONTEXTUAL_REASONING_CONCURRENCY;
+  process.env.CONTEXTUAL_REASONING_CONCURRENCY = '2';
+  context.after(() => { if (previous === undefined) delete process.env.CONTEXTUAL_REASONING_CONCURRENCY; else process.env.CONTEXTUAL_REASONING_CONCURRENCY = previous; });
+  const requirements = [...TWO, { id: 'req_03', text: REQ_TEXT_A }];
+  const { prisma, state } = fakePrisma({ requirements });
+  let release: () => void = () => {};
+  let observed: () => void = () => {};
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const failed = new Promise<void>(resolve => { observed = resolve; });
+  const calls: string[] = [];
+  const ai = { analyzeContextualReasoning: async (input: AiCall) => {
+    calls.push(input.requirement.requirementId);
+    if (input.requirement.requirementId === 'req_01') await gate; else observed();
+    throw new ObjectiveAnalysisTransportError('PROVIDER_INVALID_OUTPUT', 502);
+  } };
+  const result = service(prisma, ai).generateContextualReasoningForRun(RUN_ID).then(() => null, error => error);
+  try { await failed; await new Promise<void>(resolve => setImmediate(resolve)); assert.deepEqual(calls, ['req_01', 'req_02']); } finally { release(); }
+  const error = await result;
+  assert.ok(error instanceof ContextualReasoningStageError);
+  assert.equal(error.code, 'PROVIDER_INVALID_OUTPUT');
+  assert.equal(state.run!.resultArtifact, null);
+  assert.deepEqual(calls, ['req_01', 'req_02']);
+});
 const FOUR = [
   ...TWO,
   { id: 'req_03', text: REQ_TEXT_A },

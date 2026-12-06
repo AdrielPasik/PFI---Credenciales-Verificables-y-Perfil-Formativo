@@ -13,6 +13,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { attachClaimTransaction } from './__fixtures__/claim-transaction.fake';
 import test from 'node:test';
 
 import { Prisma } from '@prisma/client';
@@ -147,6 +148,7 @@ function fakePrisma(options: { run?: Record<string, unknown>; ids?: readonly str
     reasoningRunInventoryItem: { findMany: async () => [] }
   };
 
+  attachClaimTransaction(prisma, () => state.run);
   return { prisma, state };
 }
 
@@ -244,8 +246,8 @@ async function codeOf(run: () => Promise<unknown>): Promise<string> {
   try {
     await run();
   } catch (error: unknown) {
-    assert.ok(error instanceof ReasoningRunExecutionError, String(error));
-    return error.code;
+    assert.ok(error instanceof ReasoningRunExecutionError || (error instanceof Error && (error as any).code === 'EXECUTION_OWNERSHIP_LOST'), String(error));
+    return (error as { code: string }).code;
   }
   assert.fail('se esperaba un error de ejecucion');
 }
@@ -466,7 +468,7 @@ test('DERIVA DE POLICY: el run muere antes de reclamar y sin comprar nada', asyn
 // Fallos bajo claim
 // ---------------------------------------------------------------------------
 
-test('TRANSITORIO: el run vuelve a pending y puede reclamarse de nuevo', async () => {
+test('TRANSPORTE INCIERTO: el run conserva la claim y no se reclama de nuevo', async () => {
   const { prisma, state } = fakePrisma();
   const stages = fakeStages({
     contextualError: new ContextualReasoningStageError('PROVIDER_TRANSPORT_FAILURE', {
@@ -477,16 +479,15 @@ test('TRANSITORIO: el run vuelve a pending y puede reclamarse de nuevo', async (
 
   await assert.rejects(() => service(prisma, stages).executeReasoningRun(RUN_ID));
 
-  assert.equal(state.run!.status, 'pending');
+  assert.equal(state.run!.status, 'running');
   assert.equal(state.run!.failureCode, null);
   assert.equal(state.run!.resultArtifact, null);
   // El intento quedó registrado: `startedAt` sobrevive al reset.
   assert.ok(state.run!.startedAt instanceof Date);
 
-  // Y un intento nuevo puede reclamar.
-  const outcome = await service(prisma, fakeStages()).executeReasoningRun(RUN_ID);
-  assert.equal(outcome.executed, true);
-  assert.equal(state.run!.status, 'completed');
+  const retry = fakeStages();
+  assert.equal(await codeOf(() => service(prisma, retry).executeReasoningRun(RUN_ID)), 'EXECUTION_ALREADY_CLAIMED');
+  assert.equal(retry.calls.objectiveAnalysis, 0);
 });
 
 test('TERMINAL: salida invalida mata el run y no deja resultado', async () => {
@@ -524,7 +525,7 @@ test('un run terminalmente fallido no se reejecuta: cero llamadas', async () => 
   assert.equal(retry.calls.objectiveAnalysis, 0);
 });
 
-test('MID-CONTEXTUAL TRANSITORIO: no hay checkpoint y el reintento empieza de cero', async () => {
+test('MID-CONTEXTUAL TRANSPORTE: no hay resultado parcial ni reintento', async () => {
   const ids = ['req_01', 'req_02', 'req_03'];
   const { prisma, state } = fakePrisma({ ids });
   const stages = fakeStages({ ids, contextualFailsAt: 'req_02' });
@@ -534,12 +535,37 @@ test('MID-CONTEXTUAL TRANSITORIO: no hay checkpoint y el reintento empieza de ce
   // req_03 NO se llamó.
   assert.deepEqual(stages.calls.contextualRequirements, ['req_01', 'req_02']);
   assert.equal(state.run!.resultArtifact, null);
-  assert.equal(state.run!.status, 'pending');
+  assert.equal(state.run!.status, 'running');
 
-  // El reintento vuelve a empezar por req_01: no hay agregado parcial guardado.
   const retry = fakeStages({ ids });
-  await service(prisma, retry).executeReasoningRun(RUN_ID);
-  assert.deepEqual(retry.calls.contextualRequirements, ids);
+  assert.equal(await codeOf(() => service(prisma, retry).executeReasoningRun(RUN_ID)), 'EXECUTION_ALREADY_CLAIMED');
+  assert.deepEqual(retry.calls.contextualRequirements, []);
+});
+
+test('otro consumidor no reclama el run con trabajo remoto incierto', async () => {
+  const { prisma, state } = fakePrisma();
+  let finishRemote!: () => void;
+  let remoteFinished = false;
+  const remote = new Promise<void>(resolve => {
+    finishRemote = () => { remoteFinished = true; resolve(); };
+  });
+  const first = fakeStages({ contextualFailsAt: 'req_01' });
+  let remoteStarted = false;
+  const firstCall = first.contextual.generateContextualReasoningForRun;
+  first.contextual.generateContextualReasoningForRun = async (runId, claim) => {
+    remoteStarted = true;
+    return firstCall(runId, claim);
+  };
+  await assert.rejects(() => service(prisma, first).executeReasoningRun(RUN_ID));
+  assert.equal(state.run!.status, 'running');
+  assert.equal(remoteStarted, true);
+  assert.equal(remoteFinished, false);
+  const second = fakeStages();
+  assert.equal(await codeOf(() => service(prisma, second).executeReasoningRun(RUN_ID)), 'EXECUTION_ALREADY_CLAIMED');
+  assert.deepEqual(second.calls.contextualRequirements, []);
+  assert.equal(remoteFinished, false);
+  finishRemote();
+  await remote;
 });
 
 test('MID-CONTEXTUAL TERMINAL: se corta, se mata el run y no hay reintento', async () => {
@@ -585,13 +611,13 @@ test('el grounding corrupto de F3.4 mata el run con su propio codigo', async () 
   );
 });
 
-test('un error sin codigo cerrado libera la claim en vez de dejar running', async () => {
+test('un error sin codigo conserva la claim ante incertidumbre', async () => {
   const { prisma, state } = fakePrisma();
   const stages = fakeStages({ objectiveAnalysisError: new Error('boom') });
 
   await assert.rejects(() => service(prisma, stages).executeReasoningRun(RUN_ID));
 
-  assert.equal(state.run!.status, 'pending');
+  assert.equal(state.run!.status, 'running');
   assert.equal(state.run!.failureCode, null);
 });
 
@@ -623,7 +649,7 @@ test('resultArtifact y completed se escriben JUNTOS o no se escribe nada', async
   }
 });
 
-test('FILL-ONCE: otra finalizacion gana y su resultado NO se sobreescribe', async () => {
+test('FILL-ONCE: propietario obsoleto rechaza resultado identico sin sobreescribir', async () => {
   const { prisma, state } = fakePrisma();
   const persisted = clone(expectedResult()) as Mutable;
   const stages = fakeStages();
@@ -637,11 +663,7 @@ test('FILL-ONCE: otra finalizacion gana y su resultado NO se sobreescribe', asyn
     return outcome;
   };
 
-  const outcome = await service(prisma, stages).executeReasoningRun(RUN_ID);
-
-  // Converge en lo persistido —la policy es determinista, así que ambos intentos
-  // construyeron lo mismo— y no lo pisa: la fila conserva EL MISMO objeto.
-  assert.deepEqual(outcome.result, persisted);
+  assert.equal(await codeOf(() => service(prisma, stages).executeReasoningRun(RUN_ID)), 'EXECUTION_OWNERSHIP_LOST');
   assert.equal(state.run!.resultArtifact, persisted);
   assert.deepEqual(state.run!.completedAt, new Date('2020-01-01T00:00:00.000Z'));
 });
@@ -661,7 +683,7 @@ test('FILL-ONCE: un resultado persistido DISTINTO no se pisa, se falla', async (
 
   assert.equal(
     await codeOf(() => service(prisma, stages).executeReasoningRun(RUN_ID)),
-    'FINAL_RESULT_NOT_PERSISTABLE'
+    'EXECUTION_OWNERSHIP_LOST'
   );
   assert.equal(state.run!.resultArtifact, otro);
 });
@@ -680,7 +702,7 @@ test('un fallo terminal que gana la carrera impide la finalizacion', async () =>
 
   assert.equal(
     await codeOf(() => service(prisma, stages).executeReasoningRun(RUN_ID)),
-    'FINAL_RESULT_NOT_PERSISTABLE'
+    'EXECUTION_OWNERSHIP_LOST'
   );
   assert.equal(state.run!.resultArtifact, null);
   assert.equal(state.run!.status, 'failed');
@@ -698,7 +720,7 @@ test('un dueño que perdio la claim no puede completar el run', async () => {
 
   assert.equal(
     await codeOf(() => service(prisma, stages).executeReasoningRun(RUN_ID)),
-    'FINAL_RESULT_NOT_PERSISTABLE'
+    'EXECUTION_OWNERSHIP_LOST'
   );
   assert.equal(state.run!.resultArtifact, null);
 });

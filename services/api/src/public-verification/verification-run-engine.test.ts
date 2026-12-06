@@ -16,6 +16,7 @@
  */
 
 import assert from 'node:assert/strict';
+import { attachClaimTransaction } from '../reasoning-run/__fixtures__/claim-transaction.fake';
 import test from 'node:test';
 
 import { applyDeterministicReasoningPolicy } from '../reasoning-run/deterministic-epistemic-policy';
@@ -99,6 +100,7 @@ function fakeVerificationPrisma() {
       }
     }
   };
+  attachClaimTransaction(prisma, () => run);
   return { prisma, run, inventoryQueries };
 }
 
@@ -205,11 +207,15 @@ test('una segunda ejecucion de un run completado no vuelve a llamar etapas', asy
   assert.deepEqual(doubles.calls, ['OA', 'EU', 'CTX']);
 });
 
-test('fallo TRANSITORIO: el run vuelve a pending sobre la tabla publica (reintentable)', async () => {
+test('fallo de transporte incierto mantiene bloqueada la ejecucion publica', async () => {
   const { prisma, run } = fakeVerificationPrisma();
   await assert.rejects(() => engine(prisma, stages({ contextualTransient: true })).executeReasoningRun(RUN_ID));
-  assert.equal(run.status, 'pending');
+  assert.equal(run.status, 'running');
   assert.equal(run.failureCode, null);
+  const retry = stages();
+  await assert.rejects(() => engine(prisma, retry).executeReasoningRun(RUN_ID),
+    (error: any) => error.code === 'EXECUTION_ALREADY_CLAIMED');
+  assert.deepEqual(retry.calls, []);
 });
 
 for (const stage of ['OBJECTIVE_ANALYSIS', 'EVIDENCE_UNITS', 'CONTEXTUAL_REASONING'] as const) {

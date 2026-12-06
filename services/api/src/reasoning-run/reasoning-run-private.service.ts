@@ -216,7 +216,12 @@ export class ReasoningRunPrivateService {
         : null;
 
     try {
-      return mapReasoningRunDetail(this.toVerifiedView(row, inventory));
+      const detail = mapReasoningRunDetail(this.toVerifiedView(row, inventory));
+      if (row.status !== ReasoningRunStatus.running) return detail;
+      const uncertain = await this.prisma.f3ExecutionAttempt.findFirst({
+        where: { reasoningRunId: row.id, status: 'uncertain' }, select: { id: true }
+      });
+      return { ...detail, requiresReview: uncertain !== null };
     } catch (error: unknown) {
       // Una síntesis inconsistente no puede degradarse a una respuesta parcial ni
       // publicar su detalle interno; coincide con la semántica de historia ilegible.
