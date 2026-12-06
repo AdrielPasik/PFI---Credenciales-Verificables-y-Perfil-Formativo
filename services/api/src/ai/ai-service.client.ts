@@ -626,7 +626,8 @@ export class AiServiceClient {
           },
           body: JSON.stringify(body)
         },
-        true
+        true,
+        Math.max(this.timeoutMs, 330_000)
       );
     } catch (error: unknown) {
       throw this.toObjectiveProposalTransportError(error);
@@ -664,7 +665,8 @@ export class AiServiceClient {
   private async requestJson(
     path: string,
     init: RequestInit,
-    requiresInternalAuth = false
+    requiresInternalAuth = false,
+    timeoutMs = this.timeoutMs
   ): Promise<unknown> {
     if (!this.baseUrl) {
       throw new AiServiceClientError(
@@ -685,7 +687,7 @@ export class AiServiceClient {
         }
       : init;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     let response: Response;
 
     try {
@@ -696,7 +698,7 @@ export class AiServiceClient {
     } catch (error: unknown) {
       if (this.isAbortError(error)) {
         throw new AiServiceClientError(
-          `AI Service request timed out after ${this.timeoutMs} ms.`,
+          `AI Service request timed out after ${timeoutMs} ms.`,
           'timeout'
         );
       }

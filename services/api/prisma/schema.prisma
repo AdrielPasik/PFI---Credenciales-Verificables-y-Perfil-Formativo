@@ -1426,9 +1426,31 @@ model ReasoningRun {
   objective Objective @relation(fields: [objectiveId], references: [id], onDelete: Restrict)
 
   inventory ReasoningRunInventoryItem[]
+  operationalAttempts F3ExecutionAttempt[]
 
   @@index([ownerUserId, createdAt])
   @@index([ownerUserId, objectiveId])
+}
+
+// Operacion de ejecucion separada de los artefactos epistemologicos.
+model F3ExecutionAttempt {
+  id              String   @id @default(uuid())
+  reasoningRunId  String?
+  verificationRunId String?
+  ownerId         String
+  generation      Int
+  status          String
+  startedAt       DateTime @default(now())
+  heartbeatAt     DateTime @default(now())
+  finishedAt      DateTime?
+  uncertaintyCode String?
+  reasoningRun    ReasoningRun? @relation(fields: [reasoningRunId], references: [id], onDelete: Cascade)
+  verificationRun VerificationRun? @relation(fields: [verificationRunId], references: [id], onDelete: Cascade)
+
+  @@unique([reasoningRunId, generation])
+  @@unique([verificationRunId, generation])
+  @@index([reasoningRunId, status])
+  @@index([verificationRunId, status])
 }
 
 // UNA FILA POR ITEM DEL INVENTARIO CONGELADO de un run.
@@ -1632,6 +1654,7 @@ model VerificationRun {
   sharingGrant        SharingGrant        @relation(fields: [sharingGrantId], references: [id], onDelete: Restrict)
 
   inventory VerificationRunInventoryItem[]
+  operationalAttempts F3ExecutionAttempt[]
 
   @@index([sharingGrantId, createdAt])
 }

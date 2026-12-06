@@ -147,7 +147,7 @@ export class ReasoningRunObjectiveAnalysisService {
 
     this.assertEligible(run, claim);
 
-    const metadata = await this.ensureExecutionPlan(run);
+    const metadata = await this.ensureExecutionPlan(run, claim);
     const plan = await this.requireMatchingObjectiveAnalysisPlan(
       reasoningRunId,
       metadata.objectiveAnalysis
@@ -271,7 +271,8 @@ export class ReasoningRunObjectiveAnalysisService {
    * la configuración de hoy. Un plan que se reescribe solo no es un compromiso.
    */
   private async ensureExecutionPlan(
-    run: RunRow
+    run: RunRow,
+    claim?: ReasoningRunExecutionClaim
   ): Promise<VerifiedReasoningExecutionMetadata> {
     if (run.executionMetadata !== null) {
       const artifacts = await this.slots.readReasoningRunArtifacts(run.id);
@@ -298,7 +299,7 @@ export class ReasoningRunObjectiveAnalysisService {
       objectiveAnalysis: this.stagePlan(OBJECTIVE_ANALYSIS_STAGE_IDENTITY, model),
       evidenceUnits: this.stagePlan(EVIDENCE_UNITS_STAGE_IDENTITY, model),
       contextualReasoning: this.stagePlan(CONTEXTUAL_REASONING_STAGE_IDENTITY, model)
-    });
+    }, claim);
   }
 
   private stagePlan(

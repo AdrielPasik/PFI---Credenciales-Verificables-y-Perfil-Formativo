@@ -276,10 +276,20 @@ variable "public_did_base_url" {
   default     = "https://api.scopeedu.technology"
 }
 
+variable "contextual_reasoning_concurrency" {
+  description = "Maximum simultaneous contextual requests; set to 1 to roll back."
+  type        = number
+  default     = 2
+  validation {
+    condition     = contains([1, 2], var.contextual_reasoning_concurrency)
+    error_message = "Contextual concurrency must be 1 or 2."
+  }
+}
+
 variable "ai_service_timeout_ms" {
   description = "Per-call timeout the API applies to the AI service (AbortController). Also drives the public execution lease floor."
   type        = number
-  default     = 60000
+  default     = 240000
 }
 
 variable "ai_internal_jwt_issuer" {

@@ -155,6 +155,7 @@ locals {
     PUBLIC_DID_BASE_URL               = var.public_did_base_url
     AI_SERVICE_BASE_URL               = "http://${local.ai_internal_dns_name}:${var.ai_container_port}"
     AI_SERVICE_TIMEOUT_MS             = tostring(var.ai_service_timeout_ms)
+    CONTEXTUAL_REASONING_CONCURRENCY  = tostring(var.contextual_reasoning_concurrency)
     AI_SERVICE_AUTH_MODE              = "jwt"
     AI_SERVICE_JWT_ISSUER             = var.ai_internal_jwt_issuer
     AI_SERVICE_JWT_AUDIENCE           = var.ai_internal_jwt_audience

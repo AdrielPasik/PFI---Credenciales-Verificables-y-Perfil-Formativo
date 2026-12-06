@@ -11,8 +11,7 @@
  *
  * NO EXISTEN `/retry`, `/cancel` ni `/reset`. Reintentar es volver a llamar a
  * `execute` sobre un run propio que quedo `pending`. Un run que quedo `running`
- * NO se rescata —`NON_RECOVERABLE_RUNNING_CLAIM`—: la respuesta de producto es
- * crear uno nuevo, no insistir sobre el viejo.
+ * NO se rescata automaticamente ni autoriza otra ejecucion mientras este abierto.
  *
  * NADA SE DISPARA SOLO. El efecto solo LEE la lista de runs; crear y ejecutar
  * ocurren unicamente por un click. Un `useEffect` que ejecutara compraria
@@ -427,18 +426,13 @@ function RunState({
     return (
       <div className="grid min-w-0 gap-4 rounded-card border border-border-default bg-surface p-6">
         <p className="font-semibold text-text-strong">
-          Hay un analisis en curso para este objetivo.
+          {run.requiresReview ? 'Este analisis requiere revision.' : 'Hay un analisis en curso para este objetivo.'}
         </p>
         <p className="max-w-2xl text-sm leading-6 text-text-muted">
-          Si lo dejaste corriendo en otra pestaña, va a aparecer aca cuando
-          termine. Si se interrumpio, ese analisis no puede retomarse: podes
-          iniciar uno nuevo.
+          {run.requiresReview
+            ? 'No es seguro iniciar otro analisis hasta revisar el estado de esta ejecucion.'
+            : 'Si lo dejaste corriendo en otra pestaña, va a aparecer aca cuando termine. Si se interrumpio, requiere revision antes de iniciar otro.'}
         </p>
-        <div className="flex flex-wrap gap-3">
-          <Button type="button" variant="secondary" onClick={onStartNew}>
-            Iniciar un analisis nuevo
-          </Button>
-        </div>
       </div>
     );
   }

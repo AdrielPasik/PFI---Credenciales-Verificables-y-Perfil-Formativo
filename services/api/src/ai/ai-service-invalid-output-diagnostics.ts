@@ -76,6 +76,9 @@ export const INVALID_OUTPUT_SUBCODES: Readonly<
   ],
   contextual_reasoning: [
     ...TRANSPORT_SUBCODES,
+    'provider_response_incomplete_max_output_tokens',
+    'provider_response_incomplete',
+    'provider_response_not_completed',
     'provider_output_unexpected_keys',
     'contextual_continuity_shift_reason_missing',
     'contextual_continuity_transformation_inconsistent',

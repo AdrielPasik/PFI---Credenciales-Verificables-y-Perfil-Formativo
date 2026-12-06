@@ -464,6 +464,21 @@ def test_unknown_requirement_is_rejected() -> None:
     assert str(exc.value) == "contextual_requirement_id_mismatch"
 
 
+def test_weaker_observability_without_candidate_requires_review() -> None:
+    observation = output()["observabilityAssessment"].copy()
+    observation["independentObservableSupport"] = "WEAKER_CLAIM"
+    candidate_output = output(
+        observabilityAssessment=observation,
+        weakerClaimSearch={"status": "NONE", "rationale": "No se identifico una afirmacion.", "candidate": None},
+    )
+    response = run(FakeProvider(candidate_output))
+    alerts = [v for v in response["validations"] if v["code"] == "OBSERVABLE_WEAKER_CLAIM_WITHOUT_CANDIDATE"]
+    assert len(alerts) == 1
+    assert alerts[0]["status"] == "MANUAL_ADJUDICATION_REQUIRED"
+    assert alerts[0]["affectsEpistemicState"] is False
+    assert response["contextualResult"]["weakerClaimSearch"]["status"] == "NONE"
+
+
 def test_unknown_evidence_unit_in_ceiling_is_rejected() -> None:
     invalid = output(
         jointClaimCeiling={"text": "x", "supportingEvidenceUnitIds": ["eu_99"]}

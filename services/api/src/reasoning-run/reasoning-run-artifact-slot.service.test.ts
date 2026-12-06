@@ -85,6 +85,7 @@ interface FakeInventoryItem {
 function fakePrisma(options: {
   run?: FakeRun | null;
   inventory?: FakeInventoryItem[];
+  attemptStatuses?: string[];
 } = {}) {
   const state: { run: FakeRun | null } = {
     run:
@@ -121,6 +122,11 @@ function fakePrisma(options: {
         if (!run || run.id !== where.id) return { count: 0 };
         for (const [column, expected] of Object.entries(where)) {
           if (column === 'id') continue;
+          if (column === 'operationalAttempts') {
+            const blocked = (expected as any).none.status.in as string[];
+            if ((options.attemptStatuses ?? []).some(status => blocked.includes(status))) return { count: 0 };
+            continue;
+          }
           if (!matchesFilter((run as any)[column], expected)) return { count: 0 };
         }
         Object.assign(run, data);
@@ -188,6 +194,12 @@ test('ABSENT: se llena el Objective Analysis y queda legible', async () => {
   assert.equal(filled.requirements[0].requirementId, 'req_01');
   assert.deepEqual(writes, ['objectiveAnalysisArtifact']);
   assert.ok(state.run?.objectiveAnalysisArtifact);
+});
+
+test('un intento activo impide escritura directa incluso si el run figura pending', async () => {
+  const { prisma, writes } = fakePrisma({ attemptStatuses: ['active'] });
+  await assert.rejects(() => service(prisma).fillObjectiveAnalysisArtifact(RUN_ID, validObjectiveAnalysis()));
+  assert.deepEqual(writes, []);
 });
 
 test('ABSENT: se llena el catalogo de EvidenceUnits', async () => {
@@ -396,17 +408,17 @@ test('el resultado NO puede llenarse antes que las dos etapas previas', async ()
   }
 });
 
-test('con las dos etapas presentes, el resultado se acepta', async () => {
+test('con las dos etapas presentes, el resultado se verifica pero no se escribe fuera de F3.6', async () => {
   const { prisma, writes } = fakePrisma();
   const svc = service(prisma);
   await svc.fillObjectiveAnalysisArtifact(RUN_ID, validObjectiveAnalysis());
   await svc.fillEvidenceUnitsArtifact(RUN_ID, validEvidenceUnits());
-  const result = await svc.fillResultArtifact(RUN_ID, validResult());
+  const result = await svc.verifyResultArtifactCandidate(RUN_ID, validResult());
   assert.equal(result.requirementResults[0].requirementId, 'req_01');
+  await expectSlotCode(() => svc.fillResultArtifact(RUN_ID, validResult()), 'RUN_NOT_ELIGIBLE_FOR_STAGE_WRITE');
   assert.deepEqual(writes, [
     'objectiveAnalysisArtifact',
-    'evidenceUnitsArtifact',
-    'resultArtifact'
+    'evidenceUnitsArtifact'
   ]);
 });
 
@@ -552,16 +564,11 @@ test('el slot de EvidenceUnits tambien exige el estado del run', async () => {
   assert.equal(filters[0].failureCode, null);
 });
 
-test('el slot del RESULTADO sigue sin guarda: no hay lifecycle generico', async () => {
-  // El hardening es minimo y deliberado. `resultArtifact` no tiene todavia un
-  // fallo terminal compitiendo por su fila; la tendra cuando F3.5 exista.
+test('el resultado no se escribe directamente fuera de la finalizacion atomica', async () => {
   const { prisma, state, filters } = fakePrisma();
   state.run!.objectiveAnalysisArtifact = validObjectiveAnalysis();
   state.run!.evidenceUnitsArtifact = validEvidenceUnits();
 
-  await service(prisma).fillResultArtifact(RUN_ID, validResult());
-
-  assert.equal(filters.length, 1);
-  assert.equal('status' in filters[0], false);
-  assert.equal('failureCode' in filters[0], false);
+  await expectSlotCode(() => service(prisma).fillResultArtifact(RUN_ID, validResult()), 'RUN_NOT_ELIGIBLE_FOR_STAGE_WRITE');
+  assert.equal(filters.length, 0);
 });

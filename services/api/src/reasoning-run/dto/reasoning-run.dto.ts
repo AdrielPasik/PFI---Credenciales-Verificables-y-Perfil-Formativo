@@ -220,6 +220,7 @@ export class ObjectiveSynthesisV1ResponseDto {
 }
 
 export class ReasoningRunDetailResponseDto {
+  requiresReview?: boolean;
   reasoningRunReference!: string;
   status!: string;
   objective!: ReasoningRunObjectiveSnapshotResponseDto;

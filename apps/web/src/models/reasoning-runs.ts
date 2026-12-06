@@ -221,6 +221,7 @@ export interface ReasoningRunSummaryVM {
 }
 
 export interface ReasoningRunDetailVM {
+  requiresReview?: boolean;
   reasoningRunReference: string;
   status: ReasoningRunStatus;
   objectiveReference: string;

@@ -38,8 +38,8 @@ import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 import { ReasoningRunStatus, Prisma } from '@prisma/client';
 
 import { PrismaService } from '../prisma/prisma.service';
-import { REASONING_RUN_TABLE, holderReasoningRunTable, type ReasoningRunTable } from './reasoning-run-table';
-import { canonicalJson } from '../source-extraction/canonical-json';
+import { REASONING_RUN_TABLE, holderReasoningRunTable, verificationRunTable, type ReasoningRunTable } from './reasoning-run-table';
+import { failSlot } from './reasoning-run-artifact-slot.errors';
 import { verifyObjectiveDefinitionArtifact } from '../objectives/objective-definition.validator';
 import { applyDeterministicReasoningPolicy, DeterministicPolicyInputError } from './deterministic-epistemic-policy';
 import { PRODUCT_DETERMINISTIC_POLICY_VERSION } from './product-stage-identity';
@@ -62,12 +62,6 @@ import { verifyReasoningRunResultArtifact } from './reasoning-run-result-artifac
 import { type VerifiedReasoningRunResult } from './reasoning-run-artifact.types';
 
 /** Códigos de etapa que dejan el run REINTENTABLE en vez de matarlo. */
-const RETRYABLE_STAGE_CODES: ReadonlySet<string> = new Set([
-  'PROVIDER_TRANSPORT_FAILURE',
-  'INTERNAL_AI_SERVICE_FAILURE',
-  'EXECUTION_CONFIGURATION_MISSING'
-]);
-
 /** Códigos de etapa que matan el run, con el `failureCode` que persiste cada uno. */
 const TERMINAL_STAGE_FAILURE_CODES: Readonly<Record<string, string>> = {
   EXECUTION_PLAN_MISMATCH: REASONING_EXECUTION_PLAN_MISMATCH,
@@ -427,16 +421,9 @@ export class ReasoningRunExecutionService {
     }
 
     const code = (error as { code?: unknown }).code;
+    if (code === 'EXECUTION_OWNERSHIP_LOST') return;
     if (typeof code !== 'string') {
-      // Error no tipado: NO se adivina. El run vuelve a `pending` porque no hay
-      // evidencia de que sea un desenlace epistemológico del run, y dejarlo
-      // `running` para siempre por un error desconocido sería peor.
-      await this.claims.releaseForRetry(claim);
-      return;
-    }
-
-    if (RETRYABLE_STAGE_CODES.has(code)) {
-      // running → pending, por el dueño actual y como ÚLTIMA acción del intento.
+      // Sin evidencia del estado remoto no es seguro permitir otro envio.
       await this.claims.releaseForRetry(claim);
       return;
     }
@@ -447,9 +434,7 @@ export class ReasoningRunExecutionService {
       return;
     }
 
-    // Códigos de etapa sin desenlace terminal declarado —`RUN_NOT_ELIGIBLE`,
-    // `REASONING_RUN_NOT_FOUND`— no describen un fallo epistemológico del run:
-    // se suelta la claim sin marcar nada.
+    // Mantener la claim ante fallos no terminales hasta reconciliacion explicita.
     await this.claims.releaseForRetry(claim);
   }
 
@@ -458,16 +443,7 @@ export class ReasoningRunExecutionService {
   // -------------------------------------------------------------------------
 
   /**
-   * `resultArtifact` + `status` + `completedAt` en UNA transición.
-   *
-   * NO es `fillResultArtifact()` seguido de `markCompleted()`, ni al revés: entre
-   * las dos escrituras existiría una fila con resultado y sin `completed`, o
-   * `completed` sin resultado, y las dos combinaciones están prohibidas por el
-   * contrato. El CAS incluye la condición de propiedad del modelo de claim
-   * elegido —`status = running`—, así que un intento que ya soltó la claim no
-   * puede finalizar.
-   *
-   *     COMPLETED  ↔  resultArtifact PRESENTE Y VÁLIDO
+   * Bloquea run e intento, verifica el resultado y confirma ambos cierres juntos.
    */
   private async finalize(
     claim: ReasoningRunExecutionClaim,
@@ -475,69 +451,50 @@ export class ReasoningRunExecutionService {
   ): Promise<VerifiedReasoningRunResult> {
     const reasoningRunId = claim.reasoningRunId;
 
-    // Verificación completa —forma + referencias cruzadas contra los dos
-    // artifacts persistidos— con la MISMA autoridad que usa el slot, sin escribir.
-    let verified: VerifiedReasoningRunResult;
+    const product = this.table.kind === 'verification' ? 'VERIFIER' : 'HOLDER';
+    const lost = (): never => failSlot('EXECUTION_OWNERSHIP_LOST', { invariant: 'active_attempt_must_own_run', reasoningRunId, slot: 'resultArtifact' });
+    if (claim.product !== product) return lost();
+    const runTable = product === 'HOLDER' ? Prisma.raw('"ReasoningRun"') : Prisma.raw('"VerificationRun"');
+    const runColumn = product === 'HOLDER' ? Prisma.raw('"reasoningRunId"') : Prisma.raw('"verificationRunId"');
+    let validationFailed = false;
     try {
-      verified = await this.slots.verifyResultArtifactCandidate(
-        reasoningRunId,
-        candidate
+    return await this.prisma.$transaction(async tx => {
+      const rows = await tx.$queryRaw<Array<{ status: ReasoningRunStatus; failureCode: string | null; hasResult: boolean }>>(
+        Prisma.sql`SELECT "status", "failureCode", "resultArtifact" IS NOT NULL AS "hasResult" FROM ${runTable} WHERE "id" = ${reasoningRunId} FOR UPDATE`
       );
-    } catch (error: unknown) {
-      await this.claims.failClaimed(claim, REASONING_FINAL_RESULT_NOT_PERSISTABLE);
+      if (rows.length !== 1 || rows[0].status !== ReasoningRunStatus.running || rows[0].failureCode !== null || rows[0].hasResult) return lost();
+      const attempts = await tx.$queryRaw<Array<{ id: string }>>(
+        Prisma.sql`SELECT "id" FROM "F3ExecutionAttempt" WHERE "id" = ${claim.attemptId} AND ${runColumn} = ${reasoningRunId} AND "ownerId" = ${claim.ownerId} AND "generation" = ${claim.generation} AND "status" = 'active' FOR UPDATE`
+      );
+      if (attempts.length !== 1) return lost();
+      const table = product === 'HOLDER' ? holderReasoningRunTable(tx) : verificationRunTable(tx);
+      const slots = new ReasoningRunArtifactSlotService(tx as unknown as PrismaService, table);
+      let verified: VerifiedReasoningRunResult;
+      try {
+        verified = await slots.verifyResultArtifactCandidate(reasoningRunId, candidate);
+      } catch (error) {
+        validationFailed = true;
+        throw error;
+      }
+      const now = new Date();
+      const completed = await table.runs.updateMany({
+        where: { id: reasoningRunId, status: ReasoningRunStatus.running, failureCode: null, resultArtifact: { equals: Prisma.DbNull } },
+        data: { resultArtifact: verified as never, status: ReasoningRunStatus.completed, completedAt: now }
+      });
+      if (completed.count !== 1) return lost();
+      const closed = await tx.f3ExecutionAttempt.updateMany({
+        where: { id: claim.attemptId, ownerId: claim.ownerId, generation: claim.generation, status: 'active', ...(product === 'HOLDER' ? { reasoningRunId } : { verificationRunId: reasoningRunId }) },
+        data: { status: 'completed', finishedAt: now }
+      });
+      if (closed.count !== 1) return lost();
+      return verified;
+    });
+    } catch (error) {
+      if (validationFailed) {
+        await this.claims.failClaimed(claim, REASONING_FINAL_RESULT_NOT_PERSISTABLE);
+        return failExecution('FINAL_RESULT_NOT_PERSISTABLE', { invariant: 'final_result_must_verify', reasoningRunId });
+      }
       throw error;
     }
-
-    const completed = await this.table.runs.updateMany({
-      where: {
-        id: reasoningRunId,
-        status: ReasoningRunStatus.running,
-        failureCode: null,
-        resultArtifact: { equals: Prisma.DbNull }
-      },
-      data: {
-        resultArtifact: verified as never,
-        status: ReasoningRunStatus.completed,
-        completedAt: new Date()
-      }
-    });
-    if (completed.count === 1) return verified;
-
-    // --- CAS = 0: se relee y se CLASIFICA, sin sobreescribir nada -----------
-    const run = await this.table.runs.findUnique({
-      where: { id: reasoningRunId },
-      select: { status: true, failureCode: true, resultArtifact: true }
-    });
-    if (run === null) {
-      failExecution('REASONING_RUN_NOT_FOUND', {
-        invariant: 'reasoning_run_disappeared_before_completion',
-        reasoningRunId
-      });
-    }
-
-    if (run.resultArtifact !== null) {
-      // Otra finalización ganó. FILL-ONCE: no se pisa, se converge si es el mismo
-      // resultado —la policy es determinista, así que dos intentos con las mismas
-      // entradas producen exactamente lo mismo— y se falla si no lo es.
-      const persisted = verifyReasoningRunResultArtifact(run.resultArtifact);
-      if (canonicalJson(persisted) === canonicalJson(verified)) return persisted;
-
-      failExecution('FINAL_RESULT_NOT_PERSISTABLE', {
-        invariant: 'a_persisted_final_result_is_never_overwritten',
-        reasoningRunId,
-        observedStatus: run.status
-      });
-    }
-
-    // Sin resultado y sin haber ganado: o un fallo terminal se adelantó, o esta
-    // ejecución ya no es la dueña. En ninguno de los dos casos se escribe.
-    failExecution('FINAL_RESULT_NOT_PERSISTABLE', {
-      invariant:
-        run.failureCode !== null
-          ? 'a_terminal_failure_won_the_race'
-          : 'execution_ownership_was_lost_before_completion',
-      reasoningRunId,
-      observedStatus: run.status
-    });
   }
 }

@@ -146,7 +146,7 @@ function fakePrisma(overrides: Partial<FakeRun> = {}) {
         const run = state.run;
         if (!run || run.id !== where.id) return { count: 0 };
         for (const [column, expected] of Object.entries(where)) {
-          if (column === 'id') continue;
+          if (column === 'id' || column === 'operationalAttempts') continue;
           if (!matchesFilter((run as any)[column], expected)) return { count: 0 };
         }
         Object.assign(run, data);

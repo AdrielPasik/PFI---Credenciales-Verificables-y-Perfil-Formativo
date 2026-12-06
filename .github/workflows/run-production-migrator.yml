@@ -7,8 +7,8 @@ name: Run production migrator
 # This repository is public, so the logs of this workflow are public. For status/precheck only an
 # allow-listed summary is printed (never the raw CloudWatch output, hosts or connection strings).
 #
-# The task definition is pinned. To migrate with a newer image, change MIGRATOR_TASK_DEFINITION and
-# MIGRATOR_IMAGE_TAG in a reviewed pull request.
+# The operator supplies the exact task revision and the current main SHA. The
+# workflow verifies that the task uses the corresponding API image before launch.
 on:
   workflow_dispatch:
     inputs:
@@ -24,11 +24,35 @@ on:
           - "02"
           - "seed"
           - "verify"
+      source_sha:
+        description: "Current main commit SHA used to build the API image"
+        required: true
+        type: string
+      task_definition:
+        description: "Reviewed migrator task revision (scope-prod-migrator:N)"
+        required: true
+        type: string
+      status_run_id:
+        description: "Successful recent status workflow run ID (required for migrate)"
+        required: false
+        type: string
+      precheck_run_id:
+        description: "Successful recent precheck workflow run ID (required for migrate)"
+        required: false
+        type: string
+      review_confirmation:
+        description: "For migrate: CONFIRMO REVISION"
+        required: false
+        type: string
 
 env:
-  MIGRATOR_TASK_DEFINITION: scope-prod-migrator:9
-  MIGRATOR_IMAGE_TAG: 70b58be17e8b111c2631efe26da8954e2fa115fe
-  EXPECTED_PENDING_MIGRATION: 20261023120000_add_password_reset_token_and_session_version
+  MIGRATOR_TASK_DEFINITION: ${{ inputs.task_definition }}
+  MIGRATOR_IMAGE_TAG: ${{ inputs.source_sha }}
+  EXPECTED_PENDING_MIGRATION: 20261205100000_reasoning_execution_attempts
+
+concurrency:
+  group: scope-production-migrator
+  cancel-in-progress: false
 
 jobs:
   migrate:
@@ -36,6 +60,7 @@ jobs:
     environment: production
 
     permissions:
+      actions: read
       contents: read
       id-token: write
 
@@ -47,12 +72,44 @@ jobs:
             echo "The production migrator can only be dispatched from main." >&2
             exit 1
           fi
+          if ! [[ "$MIGRATOR_IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]] || [ "$MIGRATOR_IMAGE_TAG" != "$GITHUB_SHA" ]; then
+            echo "Image SHA must match this dispatch's main commit." >&2
+            exit 1
+          fi
+          if ! [[ "$MIGRATOR_TASK_DEFINITION" =~ ^scope-prod-migrator:[1-9][0-9]*$ ]]; then
+            echo "A numeric migrator task revision is required." >&2
+            exit 1
+          fi
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::309490997821:role/scope-prod-github-actions-deploy
           aws-region: us-east-1
+
+      - name: Verify reviewed preflight evidence
+        if: ${{ inputs.step == 'migrate' }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS_RUN: ${{ inputs.status_run_id }}
+          PRECHECK_RUN: ${{ inputs.precheck_run_id }}
+          CONFIRMATION: ${{ inputs.review_confirmation }}
+        run: |
+          set -euo pipefail
+          [[ "$STATUS_RUN" =~ ^[1-9][0-9]*$ && "$PRECHECK_RUN" =~ ^[1-9][0-9]*$ && "$STATUS_RUN" != "$PRECHECK_RUN" ]] || { echo 'Two distinct preflight run IDs are required.' >&2; exit 1; }
+          [ "$CONFIRMATION" = 'CONFIRMO REVISION' ] || { echo 'Explicit review confirmation required.' >&2; exit 1; }
+          ROOT="$(mktemp -d)"
+          trap 'rm -rf "$ROOT"' EXIT
+          for kind in status precheck; do
+            if [ "$kind" = status ]; then ID="$STATUS_RUN"; else ID="$PRECHECK_RUN"; fi
+            gh run view "$ID" --repo "$GITHUB_REPOSITORY" --json workflowName,headSha,event,conclusion,createdAt | jq -e --arg sha "$GITHUB_SHA" '
+              .workflowName == "Run production migrator" and .headSha == $sha and .event == "workflow_dispatch" and .conclusion == "success" and ((now - (.createdAt | fromdateiso8601)) >= 0) and ((now - (.createdAt | fromdateiso8601)) <= 1800)' >/dev/null
+            mkdir "$ROOT/$kind"
+            gh run download "$ID" --repo "$GITHUB_REPOSITORY" --name "scope-migrator-$kind" --dir "$ROOT/$kind"
+            jq -e --arg kind "$kind" --arg sha "$MIGRATOR_IMAGE_TAG" --arg task "$MIGRATOR_TASK_DEFINITION" --arg id "$ID" '
+              .schema == "scope_migrator_preflight_v1" and .kind == $kind and .sourceSha == $sha and .taskDefinition == $task and .runId == $id and .approved == true' "$ROOT/$kind/evidence.json" >/dev/null
+          done
 
       - name: Verify pinned task definition
         shell: bash
@@ -69,7 +126,7 @@ jobs:
             '.status == "ACTIVE"
              and .family == "scope-prod-migrator"
              and .revision == $revision
-             and (.image | endswith("/scope/api:" + $tag))
+             and .image == ("309490997821.dkr.ecr.us-east-1.amazonaws.com/scope/api:" + $tag)
              and .entryPoint == ["/app/services/api/docker/migrator-entrypoint.sh"]' >/dev/null \
             || { echo "$MIGRATOR_TASK_DEFINITION is not ACTIVE, or does not use image $MIGRATOR_IMAGE_TAG. Aborting." >&2; exit 1; }
           echo "Verified $MIGRATOR_TASK_DEFINITION (ACTIVE, image tag $MIGRATOR_IMAGE_TAG)."
@@ -359,7 +416,12 @@ jobs:
             fi
 
             case "$CLASSIFICATION" in
-              PENDING_EXPECTED|UP_TO_DATE) exit 0 ;;
+              PENDING_EXPECTED)
+                jq -cn --arg kind status --arg sha "$MIGRATOR_IMAGE_TAG" --arg task "$MIGRATOR_TASK_DEFINITION" --arg id "$GITHUB_RUN_ID" '{schema:"scope_migrator_preflight_v1",kind:$kind,sourceSha:$sha,taskDefinition:$task,runId:$id,approved:true}' > "$RUNNER_TEMP/evidence.json"
+                exit 0 ;;
+              UP_TO_DATE)
+                jq -cn --arg kind status --arg sha "$MIGRATOR_IMAGE_TAG" --arg task "$MIGRATOR_TASK_DEFINITION" --arg id "$GITHUB_RUN_ID" '{schema:"scope_migrator_preflight_v1",kind:$kind,sourceSha:$sha,taskDefinition:$task,runId:$id,approved:false}' > "$RUNNER_TEMP/evidence.json"
+                exit 0 ;;
               *) fail_closed "$CLASSIFICATION" ;;
             esac
           fi
@@ -419,3 +481,16 @@ jobs:
           [ "$BAD" -eq 0 ] || fail_closed "PRECHECK_OUTPUT_INCOMPLETE_OR_UNEXPECTED"
           [ "$(printf '%s\n' "${OUT[@]}" | grep -c '^default_transaction_read_only=on$')" -eq 1 ] || fail_closed "SESSION_NOT_READ_ONLY"
           printf '%s\n' "${OUT[@]}"
+          for EXPECTED in 'authcredential_table_exists=t' 'user_table_exists=t' 'prisma_migrations_table_exists=t' 'tables_owned_by_current_user=3' 'in_progress_or_failed=0' 'scope_app_exists=t' 'scope_app_can_login=t' 'scope_app_superuser=f'; do
+            printf '%s\n' "${OUT[@]}" | grep -Fxq "$EXPECTED" || fail_closed "PRECHECK_REQUIREMENT_NOT_MET"
+          done
+          jq -cn --arg kind precheck --arg sha "$MIGRATOR_IMAGE_TAG" --arg task "$MIGRATOR_TASK_DEFINITION" --arg id "$GITHUB_RUN_ID" '{schema:"scope_migrator_preflight_v1",kind:$kind,sourceSha:$sha,taskDefinition:$task,runId:$id,approved:true}' > "$RUNNER_TEMP/evidence.json"
+
+      - name: Save sanitized preflight evidence
+        if: ${{ inputs.step == 'status' || inputs.step == 'precheck' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: scope-migrator-${{ inputs.step }}
+          path: ${{ runner.temp }}/evidence.json
+          if-no-files-found: error
+          retention-days: 1
