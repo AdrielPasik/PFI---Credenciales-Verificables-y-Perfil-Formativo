@@ -22,6 +22,8 @@ const COMMON_ENV = {
   MIGRATOR_IMAGE_TAG: TAG,
   EXPECTED_PENDING_MIGRATION: EXPECTED,
   GITHUB_REF: 'refs/heads/main',
+  GITHUB_SHA: TAG,
+  GITHUB_RUN_ID: '12345',
   LOG_WAIT_SECONDS: '0',
 };
 
@@ -131,9 +133,9 @@ test('los comandos de 01, migrate, 02, seed y verify no cambian', () => {
   }
 });
 
-test('la task definition esta fija en :9 y se comprueba antes de lanzar', () => {
-  assert.match(source, /MIGRATOR_TASK_DEFINITION: scope-prod-migrator:9\n/);
-  assert.match(source, /MIGRATOR_IMAGE_TAG: 70b58be17e8b111c2631efe26da8954e2fa115fe\n/);
+test('la task definition y SHA se fijan por inputs y se comprueban antes de lanzar', () => {
+  assert.match(source, /MIGRATOR_TASK_DEFINITION: \$\{\{ inputs\.task_definition \}\}/);
+  assert.match(source, /MIGRATOR_IMAGE_TAG: \$\{\{ inputs\.source_sha \}\}/);
   assert.doesNotMatch(source, /--task-definition scope-prod-migrator\s/);
   assert.match(source, /--task-definition "\$MIGRATOR_TASK_DEFINITION"/);
   const order = ['Require dispatch from main', 'Configure AWS credentials', 'Verify pinned task definition', 'Resolve migrator command', 'Run migrator task'];
@@ -367,7 +369,7 @@ function assertNoLeak(r) {
 const header = ['Prisma schema loaded from prisma/schema.prisma', DATASOURCE, '', '25 migrations found in prisma/migrations', ''];
 
 test('status: una unica migracion pendiente esperada con exit 1 es aceptada', () => {
-  const lines = [...header, 'Following migration have not yet been applied:', EXPECTED, '', 'To apply migrations in development use prisma migrate dev; in production prisma migrate deploy', 'postgresql://scope_admin:hunter2@scope-prod-db.abc123xyz.us-east-1.rds.amazonaws.com:5432/scope_app'];
+  const lines = [...header, 'Following migration have not yet been applied:', EXPECTED, 'To apply migrations in development run prisma migrate dev.', 'To apply migrations in production run prisma migrate deploy.', 'npm notice', 'npm notice New major version of npm available! 10.0.0 -> 11.0.0', 'npm notice Changelog: https://example.test/changelog', 'npm notice To update run: npm install -g npm@11.0.0', 'npm notice'];
   const r = summarize('status', lines, 1);
   assert.equal(r.status, 0, r.stderr);
   assert.match(r.stdout, /prisma_status=PENDING_EXPECTED/);
@@ -375,6 +377,19 @@ test('status: una unica migracion pendiente esperada con exit 1 es aceptada', ()
   assert.match(r.stdout, /migrations_applied=24/);
   assert.match(r.stdout, /migrations_pending=1/);
   assert.match(r.stdout, new RegExp(`pending_migration=${EXPECTED}`));
+  assertNoLeak(r);
+});
+
+test('status: salida real sanitizada con 26 encontradas produce 25 aplicadas inferidas y una pendiente', () => {
+  const lines = ['Prisma schema loaded from prisma/schema.prisma', DATASOURCE, '', '26 migrations found in prisma/migrations', '',
+    'Following migration have not yet been applied:', EXPECTED,
+    'To apply migrations in development run prisma migrate dev.', 'To apply migrations in production run prisma migrate deploy.',
+    'npm notice', 'npm notice New major version of npm available! 10.0.0 -> 11.0.0', 'npm notice Changelog: https://example.test/changelog',
+    'npm notice To update run: npm install -g npm@11.0.0', 'npm notice'];
+  const r = summarize('status', lines, 1);
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /migrations_applied=25/);
+  assert.match(r.stdout, /migrations_pending=1/);
   assertNoLeak(r);
 });
 
@@ -387,13 +402,17 @@ test('status: al día con exit 0 es aceptado', () => {
 });
 
 test('status: falla cerrado ante cualquier otro resultado, sin publicar el log crudo', () => {
-  const pending = (...names) => [...header, `Following migration${names.length > 1 ? 's' : ''} have not yet been applied:`, ...names, '', 'To apply migrations in development use prisma migrate dev'];
+  const pending = (...names) => [...header, `Following migration${names.length > 1 ? 's' : ''} have not yet been applied:`, ...names, '', 'To apply migrations in development run prisma migrate dev.', 'To apply migrations in production run prisma migrate deploy.'];
   const cases = {
     pendiente_otra: [pending('20261101000000_something_else'), 1, 'UNEXPECTED_PENDING'],
     pendiente_dos: [pending(EXPECTED, '20261101000000_something_else'), 1, 'UNEXPECTED_PENDING'],
     pendiente_nombre_invalido: [pending('not a migration name'), 1, 'UNCLASSIFIED'],
     pendiente_esperada_exit_0: [pending(EXPECTED), 0, 'UNCLASSIFIED'],
     pendiente_esperada_exit_2: [pending(EXPECTED), 2, 'UNCLASSIFIED'],
+    salida_truncada: [pending(EXPECTED).slice(0, -1), 1, 'UNCLASSIFIED'],
+    cabecera_duplicada: [pending(EXPECTED, 'Following migration have not yet been applied:'), 1, 'UNCLASSIFIED'],
+    texto_ambiguo: [pending(EXPECTED, 'unexpected text'), 1, 'UNCLASSIFIED'],
+    identificador_despues_del_bloque: [[...pending(EXPECTED), '20261101000000_something_else'], 1, 'UNCLASSIFIED'],
     conexion: [['Prisma schema loaded from prisma/schema.prisma', DATASOURCE, '', "Error: P1001: Can't reach database server at `scope-prod-db.abc123xyz.us-east-1.rds.amazonaws.com:5432`"], 1, 'CONNECTION_ERROR'],
     autenticacion: [['Error: P1000: Authentication failed against database server at scope-prod-db.abc123xyz.us-east-1.rds.amazonaws.com, the provided database credentials for `scope_admin` are not valid. password hunter2'], 1, 'CONNECTION_ERROR'],
     timeout: [['Error: P1002: The database server was reached but timed out'], 1, 'CONNECTION_ERROR'],

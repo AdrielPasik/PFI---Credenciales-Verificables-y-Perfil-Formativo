@@ -370,7 +370,26 @@ jobs:
             PENDING=()
             while IFS= read -r NAME; do
               [ -n "$NAME" ] && PENDING+=("$NAME")
-            done < <(printf '%s\n' "$TEXT" | awk '/^Following migrations? (have|has) not yet been applied:/ {capture=1; next} capture && /^[[:space:]]*$/ {capture=0} capture {print}')
+            done < <(printf '%s\n' "$TEXT" | awk '
+              /^Following migrations? (have|has) not yet been applied:$/ { headers++; if (headers != 1) invalid=1; state=1; next }
+              state == 1 {
+                if ($0 ~ /^[[:space:]]*$/) next
+                if ($0 == "To apply migrations in development run prisma migrate dev.") { state=2; next }
+                line=$0; sub(/^[[:space:]]+/, "", line); sub(/[[:space:]]+$/, "", line)
+                if (line ~ /^[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]_[A-Za-z0-9_]+$/) { print line; count++; next }
+                invalid=1; next
+              }
+              state == 2 {
+                if ($0 ~ /^[[:space:]]*$/) next
+                if ($0 == "To apply migrations in production run prisma migrate deploy.") { state=3; next }
+                invalid=1; next
+              }
+              state == 3 {
+                if ($0 ~ /^[[:space:]]*$/ || $0 ~ /^npm notice( |$)/) next
+                invalid=1
+              }
+              END { if (headers > 0 && (headers != 1 || state != 3 || count == 0 || invalid)) print "__INVALID_BLOCK__" }
+            ')
 
             CLASSIFICATION="UNCLASSIFIED"
             if printf '%s\n' "$TEXT" | grep -q -i -E "P10[0-9]{2}|can't reach|cannot reach|connection (refused|timed out)|timed out"; then
@@ -386,7 +405,7 @@ jobs:
               for NAME in "${PENDING[@]}"; do
                 [[ "$NAME" =~ ^[0-9]{14}_[A-Za-z0-9_]+$ ]] || VALID_NAMES=false
               done
-              if [ "$VALID_NAMES" = true ] && [ "${#PENDING[@]}" -eq 1 ] && [ "${PENDING[0]}" = "$EXPECTED_PENDING_MIGRATION" ]; then
+              if [ "$VALID_NAMES" = true ] && [[ "$FOUND" =~ ^[0-9]+$ ]] && [ "$FOUND" -ge 1 ] && [ "${#PENDING[@]}" -eq 1 ] && [ "${PENDING[0]}" = "$EXPECTED_PENDING_MIGRATION" ]; then
                 # The expected migration is pending: Prisma must have exited 1, anything else is inconsistent.
                 if [ "$EXIT_CODE" = "1" ]; then
                   CLASSIFICATION="PENDING_EXPECTED"
