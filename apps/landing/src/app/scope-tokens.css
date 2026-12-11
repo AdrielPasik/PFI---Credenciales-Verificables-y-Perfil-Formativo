@@ -1,0 +1,584 @@
+/* Copia textual de apps/web/src/app/globals.css (commit 2d357da): tokens, tema claro/oscuro y
+ * ambientacion reales de Scope. No editar aca: la fuente de verdad es la app original. */
+@import "tailwindcss";
+
+/*
+ * Apariencia: el tema resuelto vive en `<html data-theme="light|dark">`, que fija
+ * el script inicial de `lib/appearance` antes del primer pintado. Los componentes
+ * consumen SOLO tokens semanticos; el modo oscuro redefine esos tokens y no
+ * agrega clases `dark:` (la variante existe para excepciones como el logo).
+ * El bloque oscuro esta dentro de `@media screen`: al imprimir rige siempre el
+ * tema claro.
+ */
+@custom-variant dark {
+  @media screen {
+    &:where([data-theme="dark"], [data-theme="dark"] *) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  color-scheme: light;
+
+  /*
+   * Paleta de marca: valores fijos en ambos temas. Solo se usan como texto o
+   * decoracion SOBRE superficies invertidas (header, paneles destacados), que
+   * son oscuras en los dos temas. Para todo lo demas hay un token semantico.
+   */
+  --traza-brand-900: #0b1d3a;
+  --traza-brand-700: #12315c;
+  --traza-brand-600: #174671;
+  --traza-brand-100: #e5f2f4;
+  --traza-teal-700: #167f89;
+  --traza-teal-600: #2097a1;
+  --traza-teal-100: #bfe6ea;
+  --traza-amber-800: #7a4d08;
+  --traza-amber-600: #c68a2d;
+  --traza-amber-100: #fff3d9;
+
+  /* Superficies */
+  --traza-canvas: #f3f6f9;
+  --traza-canvas-glow: rgb(47 143 153 / 13%);
+  --traza-canvas-glow-2: rgb(37 96 135 / 9%);
+  --traza-surface: #ffffff;
+  --traza-surface-muted: #f7fafb;
+  --traza-highlight: #e5f2f4;
+  --traza-inverse: #0b1d3a;
+  --traza-inverse-deep: #11304f;
+  --traza-inverse-border: #12315c;
+  --traza-scrim: rgb(11 29 58 / 40%);
+
+  /*
+   * Ambientacion de las superficies invertidas (header, bandas, login): halos
+   * petroleo y trama de puntos. El peor punto de contraste (halos superpuestos)
+   * se verifica en `theme-contrast.test.ts`.
+   */
+  --traza-ambient-halo: rgb(47 143 153 / 34%);
+  --traza-ambient-halo-2: rgb(37 96 135 / 14%);
+  --traza-ambient-halo-3: rgb(95 180 190 / 8%);
+  --traza-ambient-grid: rgb(255 255 255 / 7%);
+  --traza-ambient-line: rgb(95 180 190 / 55%);
+
+  /* Texto */
+  --traza-text-strong: #0b1d3a;
+  --traza-text-default: #31445f;
+  --traza-text-muted: #5a6b7f;
+  --traza-text-subtle: #66778a;
+
+  /* Bordes */
+  --traza-border-default: #dbe4ec;
+  --traza-border-strong: #bdccd5;
+  --traza-border-control: #7d8fa0;
+  --traza-border-interactive: #174671;
+  --traza-border-emphasis: #12315c;
+
+  /* Acciones, enlaces y acento */
+  --traza-primary: #0b1d3a;
+  --traza-primary-hover: #12315c;
+  --traza-primary-active: #174671;
+  --traza-on-primary: #ffffff;
+  --traza-inverse-action: #ffffff;
+  --traza-inverse-action-hover: #e5f2f4;
+  --traza-inverse-action-border: #ffffff;
+  --traza-on-inverse-action: #0b1d3a;
+  --traza-link: #12315c;
+  --traza-link-hover: #0b1d3a;
+  --traza-accent: #13727b;
+  --traza-accent-solid: #167f89;
+  --traza-accent-soft: #f0fdfa;
+  --traza-accent-tint: #d3eef0;
+  --traza-brand-accent: #2097a1;
+  --traza-focus-ring: #256087;
+  --traza-selection: #bfe6ea;
+  --traza-selection-text: #0b1d3a;
+
+  /* Estados */
+  --traza-status-issued: #2563a6;
+  --traza-status-issued-soft: #eaf2fb;
+  --traza-status-analysis: #197278;
+  --traza-status-analysis-soft: #e5f4f3;
+  --traza-status-valid: #176b49;
+  --traza-status-valid-soft: #e8f6ee;
+  --traza-status-evidence: #5966a8;
+  --traza-status-evidence-soft: #eeeefa;
+  --traza-status-warning: #89520d;
+  --traza-status-warning-soft: #fff3d9;
+  --traza-status-error: #a92f39;
+  --traza-status-error-soft: #fcebec;
+  --traza-status-revoked: #a93647;
+  --traza-status-revoked-soft: #f9e8ec;
+  --traza-status-draft: #56636c;
+  --traza-status-draft-soft: #eff2f3;
+  --traza-status-analysis-partial: #80520f;
+  --traza-status-analysis-partial-soft: #fff3d9;
+  --traza-status-unknown: #56636c;
+  --traza-status-unknown-soft: #eff2f3;
+  --traza-on-destructive: #ffffff;
+
+  --traza-feedback-information: #12315c;
+  --traza-feedback-information-soft: #e5f2f4;
+  --traza-feedback-success: var(--traza-status-valid);
+  --traza-feedback-success-soft: var(--traza-status-valid-soft);
+
+  --traza-space-1: 0.25rem;
+  --traza-space-2: 0.5rem;
+  --traza-space-3: 0.75rem;
+  --traza-space-4: 1rem;
+  --traza-space-5: 1.25rem;
+  --traza-space-6: 1.5rem;
+  --traza-space-8: 2rem;
+  --traza-space-10: 2.5rem;
+  --traza-space-12: 3rem;
+  --traza-space-16: 4rem;
+
+  --traza-radius-sm: 0.5rem;
+  --traza-radius-control: 0.75rem;
+  --traza-radius-card: 1rem;
+  --traza-radius-dialog: 1.25rem;
+  --traza-radius-pill: 9999px;
+
+  --traza-shadow-xs: 0 1px 2px rgb(11 29 58 / 5%);
+  --traza-shadow-sm: 0 6px 18px rgb(11 29 58 / 7%);
+  --traza-shadow-md: 0 18px 42px rgb(11 29 58 / 11%);
+  --traza-shadow-lg:
+    0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
+  /* Tarjetas: contacto nitido + sombra difusa corta. Sin elevacion al hover. */
+  --traza-shadow-card:
+    0 1px 2px rgb(11 29 58 / 4%), 0 12px 28px -16px rgb(11 29 58 / 24%);
+
+  --traza-input-height: 2.75rem;
+  --traza-reading-width: 75rem;
+  --traza-holder-reading-width: 88rem;
+  --traza-holder-canvas-width: 88rem;
+  --traza-holder-narrative-width: 75ch;
+  --traza-issuer-reading-width: 96rem;
+  --traza-font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --traza-font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/*
+ * Tema oscuro: base azul tinta y acento azul petroleo. Contrastes verificados en
+ * `theme-contrast.test.ts`.
+ */
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --traza-canvas: #0a1424;
+    --traza-canvas-glow: rgb(36 114 126 / 9%);
+    --traza-canvas-glow-2: rgb(37 96 135 / 6%);
+    --traza-surface: #101d33;
+    --traza-surface-muted: #0c182b;
+    --traza-highlight: #172b45;
+    --traza-inverse: #0e223f;
+    --traza-inverse-deep: #12304f;
+    --traza-inverse-border: #1d3a5f;
+    --traza-ambient-halo: rgb(47 143 153 / 22%);
+    --traza-ambient-halo-2: rgb(37 96 135 / 14%);
+    --traza-ambient-halo-3: rgb(95 180 190 / 9%);
+    --traza-ambient-grid: rgb(255 255 255 / 6%);
+    --traza-ambient-line: rgb(95 180 190 / 35%);
+    --traza-scrim: rgb(2 6 14 / 68%);
+
+    --traza-text-strong: #eef3f8;
+    --traza-text-default: #c6d2df;
+    --traza-text-muted: #97a8bb;
+    --traza-text-subtle: #8394a8;
+
+    --traza-border-default: #24364f;
+    --traza-border-strong: #314a6a;
+    --traza-border-control: #5f7899;
+    --traza-border-interactive: #7f9cbf;
+    --traza-border-emphasis: #6f93b8;
+
+    --traza-primary: #24727e;
+    --traza-primary-hover: #2a7884;
+    --traza-primary-active: #1f6b77;
+    --traza-on-primary: #ffffff;
+    --traza-inverse-action: #24727e;
+    --traza-inverse-action-hover: #2a7884;
+    /* El relleno petroleo no llega a 3:1 contra la banda: lo delimita el borde. */
+    --traza-inverse-action-border: #9fd0d6;
+    --traza-on-inverse-action: #ffffff;
+    --traza-link: #82bcc4;
+    --traza-link-hover: #a9d2d8;
+    --traza-accent: #82bcc4;
+    --traza-accent-solid: #2f7f8a;
+    --traza-accent-soft: #11272f;
+    --traza-accent-tint: #173842;
+    --traza-brand-accent: #2f7f8a;
+    --traza-focus-ring: #8fb8d8;
+    --traza-selection: #24546a;
+    --traza-selection-text: #eef3f8;
+
+    --traza-status-issued: #93b6e0;
+    --traza-status-issued-soft: #142840;
+    --traza-status-analysis: #80c0bc;
+    --traza-status-analysis-soft: #0f2a2d;
+    --traza-status-valid: #7cc7a2;
+    --traza-status-valid-soft: #112b22;
+    --traza-status-evidence: #aab1e6;
+    --traza-status-evidence-soft: #1d2142;
+    --traza-status-warning: #e3b56e;
+    --traza-status-warning-soft: #30240f;
+    --traza-status-error: #f0999d;
+    --traza-status-error-soft: #3a181c;
+    --traza-status-revoked: #f09aa8;
+    --traza-status-revoked-soft: #3a1822;
+    --traza-status-draft: #a9b6c1;
+    --traza-status-draft-soft: #1a2431;
+    --traza-status-analysis-partial: #e3b56e;
+    --traza-status-analysis-partial-soft: #30240f;
+    --traza-status-unknown: #a9b6c1;
+    --traza-status-unknown-soft: #1a2431;
+    --traza-on-destructive: #2a0b0e;
+
+    --traza-feedback-information: #93b6e0;
+    --traza-feedback-information-soft: #142840;
+
+    --traza-shadow-xs: 0 1px 2px rgb(0 0 0 / 35%);
+    --traza-shadow-sm: 0 6px 18px rgb(0 0 0 / 32%);
+    --traza-shadow-md: 0 18px 42px rgb(0 0 0 / 42%);
+    --traza-shadow-lg:
+      0 10px 24px -3px rgb(0 0 0 / 50%), 0 4px 8px -4px rgb(0 0 0 / 40%);
+    --traza-shadow-card:
+      0 1px 2px rgb(0 0 0 / 35%), 0 12px 28px -16px rgb(0 0 0 / 70%);
+  }
+}
+
+@theme inline {
+  --color-brand-900: var(--traza-brand-900);
+  --color-brand-700: var(--traza-brand-700);
+  --color-brand-600: var(--traza-brand-600);
+  --color-brand-100: var(--traza-brand-100);
+  --color-teal-700: var(--traza-teal-700);
+  --color-teal-600: var(--traza-teal-600);
+  --color-teal-100: var(--traza-teal-100);
+  --color-amber-800: var(--traza-amber-800);
+  --color-amber-600: var(--traza-amber-600);
+  --color-amber-100: var(--traza-amber-100);
+  --color-canvas: var(--traza-canvas);
+  --color-surface: var(--traza-surface);
+  --color-surface-muted: var(--traza-surface-muted);
+  --color-highlight: var(--traza-highlight);
+  --color-inverse: var(--traza-inverse);
+  --color-inverse-border: var(--traza-inverse-border);
+  --color-inverse-deep: var(--traza-inverse-deep);
+  --color-scrim: var(--traza-scrim);
+  --color-text-strong: var(--traza-text-strong);
+  --color-text-default: var(--traza-text-default);
+  --color-text-muted: var(--traza-text-muted);
+  --color-text-subtle: var(--traza-text-subtle);
+  --color-border-default: var(--traza-border-default);
+  --color-border-strong: var(--traza-border-strong);
+  --color-border-control: var(--traza-border-control);
+  --color-interactive: var(--traza-border-interactive);
+  --color-emphasis: var(--traza-border-emphasis);
+  --color-primary: var(--traza-primary);
+  --color-primary-hover: var(--traza-primary-hover);
+  --color-primary-active: var(--traza-primary-active);
+  --color-on-primary: var(--traza-on-primary);
+  --color-inverse-action: var(--traza-inverse-action);
+  --color-inverse-action-hover: var(--traza-inverse-action-hover);
+  --color-on-inverse-action: var(--traza-on-inverse-action);
+  --color-inverse-action-border: var(--traza-inverse-action-border);
+  --color-link: var(--traza-link);
+  --color-link-hover: var(--traza-link-hover);
+  --color-accent: var(--traza-accent);
+  --color-accent-solid: var(--traza-accent-solid);
+  --color-accent-soft: var(--traza-accent-soft);
+  --color-accent-tint: var(--traza-accent-tint);
+  --color-brand-accent: var(--traza-brand-accent);
+  --color-status-issued: var(--traza-status-issued);
+  --color-status-issued-soft: var(--traza-status-issued-soft);
+  --color-status-analysis: var(--traza-status-analysis);
+  --color-status-analysis-soft: var(--traza-status-analysis-soft);
+  --color-status-valid: var(--traza-status-valid);
+  --color-status-valid-soft: var(--traza-status-valid-soft);
+  --color-status-evidence: var(--traza-status-evidence);
+  --color-status-evidence-soft: var(--traza-status-evidence-soft);
+  --color-status-warning: var(--traza-status-warning);
+  --color-status-warning-soft: var(--traza-status-warning-soft);
+  --color-status-error: var(--traza-status-error);
+  --color-status-error-soft: var(--traza-status-error-soft);
+  --color-status-revoked: var(--traza-status-revoked);
+  --color-status-revoked-soft: var(--traza-status-revoked-soft);
+  --color-status-draft: var(--traza-status-draft);
+  --color-status-draft-soft: var(--traza-status-draft-soft);
+  --color-status-analysis-partial: var(--traza-status-analysis-partial);
+  --color-status-analysis-partial-soft: var(
+    --traza-status-analysis-partial-soft
+  );
+  --color-status-unknown: var(--traza-status-unknown);
+  --color-status-unknown-soft: var(--traza-status-unknown-soft);
+  --color-on-destructive: var(--traza-on-destructive);
+  --color-feedback-information: var(--traza-feedback-information);
+  --color-feedback-information-soft: var(--traza-feedback-information-soft);
+  --color-feedback-success: var(--traza-feedback-success);
+  --color-feedback-success-soft: var(--traza-feedback-success-soft);
+  --color-focus-ring: var(--traza-focus-ring);
+  --font-sans: var(--traza-font-sans);
+  --font-mono: var(--traza-font-mono);
+  --radius-sm: var(--traza-radius-sm);
+  --radius-control: var(--traza-radius-control);
+  --radius-card: var(--traza-radius-card);
+  --radius-dialog: var(--traza-radius-dialog);
+  --radius-pill: var(--traza-radius-pill);
+  --shadow-xs: var(--traza-shadow-xs);
+  --shadow-sm: var(--traza-shadow-sm);
+  --shadow-md: var(--traza-shadow-md);
+  --shadow-lg: var(--traza-shadow-lg);
+  --shadow-card: var(--traza-shadow-card);
+  --spacing-1: var(--traza-space-1);
+  --spacing-2: var(--traza-space-2);
+  --spacing-3: var(--traza-space-3);
+  --spacing-4: var(--traza-space-4);
+  --spacing-5: var(--traza-space-5);
+  --spacing-6: var(--traza-space-6);
+  --spacing-8: var(--traza-space-8);
+  --spacing-10: var(--traza-space-10);
+  --spacing-12: var(--traza-space-12);
+  --spacing-16: var(--traza-space-16);
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    background: var(--traza-canvas);
+  }
+
+  body {
+    min-width: 20rem;
+    margin: 0;
+    background: var(--traza-canvas);
+    color: var(--traza-text-default);
+    font-family: var(--traza-font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-rendering: optimizeLegibility;
+    /* Luz ambiental estatica en la parte superior del documento. */
+    background-image:
+      radial-gradient(
+        70rem 26rem at 8% -5rem,
+        var(--traza-canvas-glow),
+        transparent 70%
+      ),
+      radial-gradient(
+        56rem 22rem at 100% -4rem,
+        var(--traza-canvas-glow-2),
+        transparent 70%
+      );
+    background-repeat: no-repeat;
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--traza-focus-ring);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--traza-selection);
+    color: var(--traza-selection-text);
+  }
+
+  button,
+  input,
+  textarea,
+  select {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer components {
+  /* Header de los shells: degradado azul marino y una linea de luz inferior. */
+  .ambient-header {
+    position: relative;
+    background-image: linear-gradient(
+      100deg,
+      var(--traza-inverse) 0%,
+      var(--traza-inverse) 45%,
+      var(--traza-inverse-deep) 100%
+    );
+  }
+
+  .ambient-header::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -1px;
+    height: 1px;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--traza-ambient-line) 30%,
+      transparent 80%
+    );
+  }
+
+  /*
+   * Superficie ambiental (bandas, login, paneles destacados): el mismo
+   * degradado del header, una trama de puntos ESTATICA que se desvanece hacia
+   * el contenido y, con `AmbientLight`, dos halos que se desplazan muy lento.
+   * Solo se animan `transform` y `opacity` de capas decorativas: el layout no
+   * cambia. Nunca se usa detras de formularios ni de resultados.
+   */
+  .ambient-surface {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    background-color: var(--traza-inverse);
+    background-image: linear-gradient(
+      100deg,
+      var(--traza-inverse) 0%,
+      var(--traza-inverse) 45%,
+      var(--traza-inverse-deep) 100%
+    );
+  }
+
+  .ambient-surface::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(
+      var(--traza-ambient-grid) 1px,
+      transparent 1px
+    );
+    background-size: 16px 16px;
+    mask-image: linear-gradient(to left, #000, transparent 60%);
+  }
+
+  .ambient-light {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .ambient-light::before,
+  .ambient-light::after {
+    content: "";
+    position: absolute;
+    inset: -30%;
+    will-change: transform;
+  }
+
+  .ambient-light::before {
+    background:
+      radial-gradient(
+        closest-side at 72% 28%,
+        var(--traza-ambient-halo),
+        transparent
+      ),
+      radial-gradient(
+        closest-side at 22% 80%,
+        var(--traza-ambient-halo-2),
+        transparent
+      );
+    animation: ambient-drift 44s ease-in-out infinite alternate;
+  }
+
+  .ambient-light::after {
+    background: radial-gradient(
+      closest-side at 40% 20%,
+      var(--traza-ambient-halo-3),
+      transparent
+    );
+    animation: ambient-drift-reverse 61s ease-in-out infinite alternate;
+  }
+
+  /* Contenido que se monta sobre el borde inferior de una banda. */
+  .band-overlap {
+    position: relative;
+    z-index: 1;
+    margin-top: calc(-1 * (var(--shell-pt, 0px) + 1.75rem));
+  }
+
+  /* Separador: nace en petroleo y se apaga hacia la derecha. */
+  .rule-accent {
+    border-image: linear-gradient(
+        90deg,
+        var(--traza-accent) 0,
+        var(--traza-border-default) 10rem
+      )
+      1;
+  }
+}
+
+/*
+ * En la pantalla con banda, el contexto institucional ya esta en la banda.
+ * Fuera de las capas a proposito: tiene que ganarle a la utilidad `flex`.
+ */
+.shell-root:has([data-shell-band] > *) .shell-context-row {
+  display: none;
+}
+
+@keyframes ambient-drift {
+  from {
+    transform: translate3d(-6%, -2%, 0);
+    opacity: 0.7;
+  }
+  to {
+    transform: translate3d(6%, 3%, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes ambient-drift-reverse {
+  from {
+    transform: translate3d(5%, 2%, 0);
+  }
+  to {
+    transform: translate3d(-6%, -3%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ambient-light::before,
+  .ambient-light::after {
+    animation: none;
+  }
+}
+
+@media print {
+  .ambient-light,
+  .ambient-surface::after {
+    display: none;
+  }
+}
+
+/* Al cambiar de tema no se animan colores: el cambio es inmediato y parejo. */
+.appearance-switching,
+.appearance-switching *,
+.appearance-switching *::before,
+.appearance-switching *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

@@ -8,3 +8,4 @@ services/ai-service/tests/contracts/fixtures/source_extraction_v1/sources/* -tex
 contracts/**/*.sol text eol=lf
 contracts/foundry.toml text eol=lf
 contracts/deployments/*.json text eol=lf
+apps/web/public/did-archive/** -text
