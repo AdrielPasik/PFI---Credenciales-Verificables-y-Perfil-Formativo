@@ -16,6 +16,20 @@ if (process.env.SKIP_LANDING_EMBED === 'true') {
   process.exit(0);
 }
 
+// Vercel instala solo las dependencias del Root Directory (apps/web). Si faltan las
+// de la landing, se instalan desde el lockfile sin modificarlo.
+const landingDir = join(repoRoot, 'apps', 'landing');
+const installed = (name) =>
+  [join(landingDir, 'node_modules', name), join(repoRoot, 'node_modules', name)].some((dir) => existsSync(join(dir, 'package.json')));
+const missing = ['@noble/secp256k1', '@noble/hashes', 'lucide-react', 'next', '@tailwindcss/postcss'].filter((name) => !installed(name));
+if (missing.length) {
+  console.log(`[landing] instalando dependencias de la landing (faltan: ${missing.join(', ')})…`);
+  execSync('npm install --workspace @credential-intelligence/landing --no-save --no-audit --no-fund --include=dev', {
+    cwd: repoRoot,
+    stdio: 'inherit'
+  });
+}
+
 console.log('[landing] compilando apps/landing con base /landing…');
 execSync('npm run build --workspace @credential-intelligence/landing', {
   cwd: repoRoot,
