@@ -47,16 +47,23 @@ export function Actors() {
             </>
           }
         />
-        <ol className="mt-12 grid gap-px overflow-hidden rounded-dialog border border-border-default bg-border-default md:grid-cols-3">
+        <ol className="actor-chain reveal relative mt-14 grid gap-10 md:grid-cols-3 md:gap-8">
           {ACTORS.map((actor, index) => (
-            <li key={actor.role} style={{ '--d': index } as React.CSSProperties} className="reveal flex flex-col bg-surface p-7 md:p-8">
-              <div className="flex items-center justify-between">
-                <span className="grid size-11 place-items-center rounded-control bg-inverse text-white">
-                  <actor.icon className="size-5" aria-hidden />
+            <li key={actor.role} style={{ '--d': index } as React.CSSProperties} className="actor relative flex flex-col pl-16 md:pl-0">
+              <div className="flex items-center gap-4">
+                <span className="actor-node relative z-[1] grid size-14 shrink-0 place-items-center rounded-full border-2 border-accent-tint bg-surface text-accent shadow-card max-md:absolute max-md:top-0 max-md:left-0">
+                  <actor.icon className="size-6" aria-hidden />
                 </span>
-                <span className="text-sm font-semibold text-text-subtle">0{index + 1}</span>
+                {index < ACTORS.length - 1 ? (
+                  <span className="actor-verb hidden rounded-pill border border-border-default bg-canvas px-3 py-1 text-xs font-semibold text-text-default md:inline-flex">
+                    {index === 0 ? 'emite y firma →' : 'decide compartir →'}
+                  </span>
+                ) : null}
               </div>
-              <h3 className="mt-6 text-xl font-semibold tracking-tight text-text-strong">{actor.role}</h3>
+              <h3 className="mt-5 text-xl font-semibold tracking-tight text-text-strong md:mt-6">{actor.role}</h3>
+              {index < ACTORS.length - 1 ? (
+                <span className="mt-1 text-xs font-semibold text-accent md:hidden">{index === 0 ? 'emite y firma ↓' : 'decide compartir ↓'}</span>
+              ) : null}
               <p className="mt-3 text-sm leading-6 text-text-muted">
                 <span className="font-semibold text-text-default">Hoy: </span>
                 {actor.pain}
@@ -65,7 +72,7 @@ export function Actors() {
                 <span className="font-semibold text-accent">Con Scope: </span>
                 {actor.text}
               </p>
-              <div className="mt-6 flex items-center justify-between gap-3 border-t border-border-default pt-4">
+              <div className="mt-5 flex items-center justify-between gap-3 border-t border-border-default pt-4">
                 <span className="flex items-center gap-2 text-sm text-text-default">
                   <actor.surfaceIcon className="size-4 text-accent" aria-hidden /> {actor.surface}
                 </span>
