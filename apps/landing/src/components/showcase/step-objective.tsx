@@ -1,7 +1,7 @@
 'use client';
 
 import { ChevronDown, CircleCheck, CircleDashed, FileText, History, Quote, Route } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { useShowcaseNav } from '@/components/showcase/showcase-nav';
 import { TracePanel } from '@/components/showcase/trace-panel';
@@ -62,6 +62,19 @@ export function StepObjective() {
     const match = intent.excerpt ? target.evidence.findIndex((evidence) => evidence.excerpt === intent.excerpt) : -1;
     setOpenEvidence(match >= 0 ? match : null);
   }, [intent]);
+
+  // Indicador que se desliza hasta el requisito elegido: el cambio de foco se ve, no salta.
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [indicator, setIndicator] = useState<{ top: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const measure = () => {
+      const node = itemRefs.current[selected];
+      if (node) setIndicator({ top: node.offsetTop, height: node.offsetHeight });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [selected]);
 
   function pick(index: number) {
     setSelected(index);
@@ -129,7 +142,12 @@ export function StepObjective() {
       </div>
 
       <div className="grid md:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
-        <ol className="space-y-1 border-b border-border-default p-3 md:border-r md:border-b-0" aria-label="Requisitos">
+        <ol className="relative space-y-1 border-b border-border-default p-3 md:border-r md:border-b-0" aria-label="Requisitos">
+          {indicator ? (
+            <li aria-hidden className="req-indicator pointer-events-none absolute inset-x-3 rounded-control bg-accent-soft" style={{ top: indicator.top, height: indicator.height }}>
+              <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" />
+            </li>
+          ) : null}
           {data.reasoning.results.map((item, index) => {
             const supported = item.finalState === 'SUPPORTED';
             return (
@@ -137,8 +155,11 @@ export function StepObjective() {
                 <button
                   type="button"
                   aria-pressed={index === selected}
+                  ref={(node) => {
+                    itemRefs.current[index] = node;
+                  }}
                   onClick={() => pick(index)}
-                  className={cx('flex w-full items-start gap-3 rounded-control px-3 py-2.5 text-left transition', index === selected ? 'bg-accent-soft' : 'hover:bg-surface-muted')}
+                  className={cx('relative flex w-full items-start gap-3 rounded-control px-3 py-2.5 text-left transition', index === selected ? '' : 'hover:bg-surface-muted')}
                 >
                   {supported ? (
                     <CircleCheck className="mt-0.5 size-4 shrink-0 text-status-valid" aria-label="Respaldado" />

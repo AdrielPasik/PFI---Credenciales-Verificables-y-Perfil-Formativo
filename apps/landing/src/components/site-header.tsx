@@ -42,6 +42,7 @@ export function SiteHeader() {
         scrolled || open ? 'ambient-header shadow-sm' : 'bg-transparent'
       }`}
     >
+      <span aria-hidden className="scroll-progress" />
       <div className="section-shell flex h-16 items-center justify-between gap-4">
         <a href="#inicio" className="flex items-center gap-2.5 text-white" aria-label="Scope, volver al inicio">
           <img src={asset("/brand/scope-logo-invertido-96.png")} alt="" width={36} height={36} className="size-9 object-contain" />
