@@ -7,21 +7,36 @@ const QUESTIONS = [
     icon: ShieldQuestion,
     tone: 'bg-status-warning-soft text-status-warning',
     title: '¿Es auténtica?',
-    text: 'Quién la emitió, si cambió, si sigue vigente. Con un PDF o una captura, comprobarlo suele exigir contactar a la institución.',
+    text: (
+      <>
+        <span className="em">Quién la emitió, si cambió, si sigue vigente.</span> Con un PDF o una captura, comprobarlo suele
+        exigir contactar a la institución.
+      </>
+    ),
     visual: 'auth'
   },
   {
     icon: FileQuestion,
     tone: 'bg-status-evidence-soft text-status-evidence',
     title: '¿Qué representa?',
-    text: 'El nombre de una materia o un curso no dice qué conocimientos contiene. Entenderlo exige leer programas y certificados uno por uno.',
+    text: (
+      <>
+        El nombre de una materia o un curso <span className="em">no dice qué conocimientos contiene</span>. Entenderlo exige leer
+        programas y certificados uno por uno.
+      </>
+    ),
     visual: 'meaning'
   },
   {
     icon: Target,
     tone: 'bg-accent-soft text-accent',
     title: '¿Cómo se relaciona con una oportunidad?',
-    text: 'Contrastar toda la trayectoria con lo que pide una búsqueda, una beca o una admisión sigue siendo trabajo manual.',
+    text: (
+      <>
+        Contrastar toda la trayectoria con lo que pide una búsqueda, una beca o una admisión{' '}
+        <span className="em">sigue siendo trabajo manual</span>.
+      </>
+    ),
     visual: 'goal'
   }
 ] as const;
@@ -79,7 +94,12 @@ export function Problem() {
           id="problema-title"
           eyebrow="El problema"
           title="Una credencial auténtica no es necesariamente comprensible"
-          lead="Títulos, materias, cursos y certificaciones quedan repartidos entre instituciones y plataformas. Frente a una oportunidad concreta aparecen tres preguntas que hoy se responden a mano."
+          lead={
+            <>
+              Títulos, materias, cursos y certificaciones quedan repartidos entre instituciones y plataformas. Frente a una
+              oportunidad concreta aparecen <span className="em">tres preguntas que hoy se responden a mano</span>.
+            </>
+          }
         />
 
         <ol className="mt-16 grid border-y border-border-default lg:grid-cols-3 lg:divide-x lg:divide-border-default">
@@ -108,7 +128,7 @@ export function Problem() {
           ))}
         </ol>
 
-        <div className="reveal mt-6 overflow-hidden rounded-dialog bg-inverse text-white shadow-card">
+        <div className="reveal on-dark mt-6 overflow-hidden rounded-dialog bg-inverse text-white shadow-card">
           <div className="flex flex-col gap-2 p-7 pb-0 md:p-9 md:pb-0">
             <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.16em] text-teal-100 uppercase">
               <Route className="size-4" aria-hidden /> La propuesta de Scope
@@ -122,7 +142,7 @@ export function Problem() {
                   {index + 1}
                 </span>
                 <p className="font-semibold">{title}</p>
-                <p className="mt-1.5 text-sm leading-6 text-brand-100/80">{text}</p>
+                <p className="mt-1.5 text-sm leading-6 text-brand-100/90">{text}</p>
               </li>
             ))}
           </ol>
@@ -144,20 +164,32 @@ export function Problem() {
           </p>
         </div>
 
-        <div className="reveal mt-6 grid gap-5 rounded-dialog border border-border-default bg-surface p-7 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:p-9">
+        <div className="reveal mt-6 grid gap-8 rounded-dialog border border-border-default bg-surface p-7 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-12 md:p-10">
           <div>
             <p className="text-xs font-semibold tracking-wider text-accent uppercase">Más allá de las palabras clave</p>
-            <h3 className="mt-2 text-xl font-semibold tracking-tight text-text-strong md:text-2xl">No es reescribir el CV para cada búsqueda</h3>
-          </div>
-          <div className="space-y-3 leading-7 text-text-muted">
-            <p>
-              Adaptar un currículum o repetir los términos de un aviso puede ayudar a que se lea, pero no muestra qué respalda
-              la formación. Scope interpreta el contenido de cada credencial y relaciona cada requisito con evidencia
-              verificable que se puede localizar en su fuente.
+            <h3 className="mt-2 text-base font-semibold text-text-default">No es reescribir el CV para cada búsqueda</h3>
+            <p className="statement mt-6">
+              Adaptar un currículum ayuda a que se lea. <span className="em-mark">No demuestra qué respalda la formación.</span>
             </p>
-            <p className="text-sm text-text-subtle">
-              No genera currículums, no intenta superar filtros de selección ni evalúa candidatos: aporta evidencia para que
-              una persona decida.
+          </div>
+          <div className="flex flex-col justify-between gap-6">
+            <ol className="space-y-4" aria-label="Lo que hace Scope">
+              {[
+                ['Interpreta', 'el contenido de cada credencial.'],
+                ['Relaciona', 'cada requisito con evidencia verificable.'],
+                ['Localiza', 'esa evidencia en su fuente original.']
+              ].map(([verb, rest], index) => (
+                <li key={verb} className="flex items-baseline gap-4 border-b border-border-default pb-4 last:border-b-0 last:pb-0">
+                  <span className="mono w-6 shrink-0 text-xs font-semibold text-accent">0{index + 1}</span>
+                  <p className="text-lg leading-7 text-text-default">
+                    <strong className="font-semibold text-text-strong">{verb}</strong> {rest}
+                  </p>
+                </li>
+              ))}
+            </ol>
+            <p className="border-l-2 border-border-strong pl-4 text-sm leading-6 text-text-muted">
+              <span className="font-semibold text-text-default">Límite:</span> no genera currículums, no intenta superar filtros de
+              selección ni evalúa candidatos. Aporta evidencia para que una persona decida.
             </p>
           </div>
         </div>

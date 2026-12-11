@@ -101,8 +101,11 @@ export function StepObjective() {
       </div>
       <p className="flex items-start gap-2 border-b border-border-default bg-surface-muted px-5 py-3 text-xs leading-5 text-text-muted md:px-6">
         <History className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        Resultado histórico real del análisis de Scope. Los estados, las conclusiones y las citas se muestran sin modificar; solo
-        se generalizó el título del aviso. No hay puntajes ni porcentajes: los recuentos describen la evidencia.
+        <span>
+          <span className="em">Resultado histórico real</span> del análisis de Scope. Los estados, las conclusiones y las citas se
+          muestran sin modificar; solo se generalizó el título del aviso. <span className="em">No hay puntajes ni porcentajes</span>:
+          los recuentos describen la evidencia.
+        </span>
       </p>
 
       <details className="group border-b border-border-default px-5 py-3 md:px-6">

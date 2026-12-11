@@ -139,7 +139,12 @@ export function Showcase() {
             id="recorrido-title"
             eyebrow="Recorrido interactivo"
             title="De una credencial a una trayectoria"
-            lead="Los primeros cuatro pasos siguen una credencial real. En el último, Scope reúne la evidencia de varias credenciales del titular para evaluar un objetivo laboral."
+            lead={
+              <>
+                Los primeros cuatro pasos siguen <span className="em">una credencial real</span>. En el último, Scope reúne{' '}
+                <span className="em-mark">la evidencia de varias credenciales</span> del titular para evaluar un objetivo laboral.
+              </>
+            }
           />
           <p aria-live="polite" className="flex shrink-0 items-center gap-2 self-start rounded-pill border border-accent-tint bg-surface px-3.5 py-2 text-sm text-text-default lg:self-auto">
             <Focus className="size-4 shrink-0 text-accent" aria-hidden />
@@ -189,7 +194,7 @@ export function Showcase() {
                   </span>
                   <span className="min-w-0">
                     <span className={cx('block text-sm font-semibold', index === active ? 'text-text-strong' : 'text-text-default')}>{item.label}</span>
-                    <span className="hidden text-xs text-text-subtle lg:block">{item.actor}</span>
+                    <span className="hidden text-xs text-text-muted lg:block">{item.actor}</span>
                   </span>
                 </button>
               ))}

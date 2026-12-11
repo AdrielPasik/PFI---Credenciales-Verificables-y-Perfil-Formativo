@@ -40,7 +40,12 @@ export function Actors() {
           id="actores-title"
           eyebrow="Para quién"
           title="Tres actores, una misma evidencia"
-          lead="La firma prueba quién emitió y que nada cambió. No prueba por sí sola la legitimidad académica de la institución ni las competencias de la persona."
+          lead={
+            <>
+              <span className="em">La firma prueba quién emitió y que nada cambió.</span> No prueba por sí sola la legitimidad
+              académica de la institución ni las competencias de la persona.
+            </>
+          }
         />
         <ol className="mt-12 grid gap-px overflow-hidden rounded-dialog border border-border-default bg-border-default md:grid-cols-3">
           {ACTORS.map((actor, index) => (
@@ -52,7 +57,7 @@ export function Actors() {
                 <span className="text-sm font-semibold text-text-subtle">0{index + 1}</span>
               </div>
               <h3 className="mt-6 text-xl font-semibold tracking-tight text-text-strong">{actor.role}</h3>
-              <p className="mt-3 text-sm leading-6 text-text-subtle">
+              <p className="mt-3 text-sm leading-6 text-text-muted">
                 <span className="font-semibold text-text-default">Hoy: </span>
                 {actor.pain}
               </p>

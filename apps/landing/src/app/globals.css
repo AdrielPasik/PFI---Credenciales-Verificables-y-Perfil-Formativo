@@ -717,3 +717,42 @@ html:not(.js) .flow-rail::before {
     transition: none;
   }
 }
+
+/* ───────────── v6 · Jerarquía tipográfica y énfasis ─────────────
+   Criterio único: una frase protagonista por bloque (.statement), un subrayado
+   editorial para la idea clave (.em-mark) y peso + tinta fuerte para conceptos (.em).
+   El color de acento se reserva para marcas y numerales, nunca para párrafos enteros. */
+.statement {
+  font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.8rem);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--traza-text-strong);
+  text-wrap-style: balance;
+}
+.em {
+  font-weight: 600;
+  color: var(--traza-text-strong);
+}
+.em-mark {
+  font-weight: 600;
+  color: var(--traza-text-strong);
+  background-image: linear-gradient(transparent 60%, var(--traza-accent-tint) 60%, var(--traza-accent-tint) 94%, transparent 94%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-inline: 0.08em;
+}
+/* En superficies oscuras (portada, propuesta, arquitectura) el énfasis es blanco y el subrayado petróleo. */
+.on-dark .em,
+.on-dark .em-mark {
+  color: #fff;
+}
+.on-dark .em-mark {
+  background-image: linear-gradient(transparent 62%, rgb(36 114 126 / 0.75) 62%, rgb(36 114 126 / 0.75) 94%, transparent 94%);
+}
+/* Solo el estilo de corte: no altera `truncate` ni `whitespace-nowrap`. */
+p,
+li,
+dd {
+  text-wrap-style: pretty;
+}

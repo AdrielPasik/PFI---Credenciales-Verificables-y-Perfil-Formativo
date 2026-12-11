@@ -10,7 +10,7 @@ export function BrowserFrame({ url, children }: { url: string; children: ReactNo
           <span className="size-2.5 rounded-full bg-[#f4c255]" />
           <span className="size-2.5 rounded-full bg-[#5fc28a]" />
         </span>
-        <span className="min-w-0 flex-1 truncate rounded-pill bg-surface-muted px-3 py-1 text-center text-xs text-text-subtle">{url}</span>
+        <span className="min-w-0 flex-1 truncate rounded-pill bg-surface-muted px-3 py-1 text-center text-xs text-text-muted">{url}</span>
       </div>
       <div className="md:max-h-[38rem] md:overflow-y-auto">{children}</div>
     </div>
