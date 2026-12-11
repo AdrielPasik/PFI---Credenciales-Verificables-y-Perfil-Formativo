@@ -1,0 +1,650 @@
+{
+  "schema": "scope-landing-data-v1",
+  "note": "Datos reales de la demostración productiva de Scope, seleccionados para publicación. Capturados el 2026-12-11.",
+  "capturedOn": "2026-12-11",
+  "holder": {
+    "name": "Adriel Pasik"
+  },
+  "wallet": [
+    {
+      "title": "Fundamentos de Ciberseguridad y Seguridad de la Información en la Nube",
+      "type": "course",
+      "issuerName": "Plataforma de Cursos Demo",
+      "issuedOn": "2026-12-09",
+      "status": "issued",
+      "hasAnalysis": true
+    },
+    {
+      "title": "Inteligencia Artificial",
+      "type": "academic_subject",
+      "issuerName": "Universidad Argentina de la Empresa (UADE)",
+      "issuedOn": "2026-12-09",
+      "status": "issued",
+      "hasAnalysis": true
+    },
+    {
+      "title": "Fundamentos de AWS para Ingeniería de Datos",
+      "type": "course",
+      "issuerName": "Plataforma de Cursos Demo",
+      "issuedOn": "2026-12-08",
+      "status": "issued",
+      "hasAnalysis": true
+    },
+    {
+      "title": "Ingeniería de Datos II",
+      "type": "academic_subject",
+      "issuerName": "Universidad Argentina de la Empresa (UADE)",
+      "issuedOn": "2026-12-08",
+      "status": "issued",
+      "hasAnalysis": true
+    },
+    {
+      "title": "Excel Avanzado para Análisis de Datos",
+      "type": "course",
+      "issuerName": "Plataforma de Cursos Demo",
+      "issuedOn": "2026-11-08",
+      "status": "issued",
+      "hasAnalysis": true
+    },
+    {
+      "title": "Ciencia de Datos",
+      "type": "academic_subject",
+      "issuerName": "Universidad Argentina de la Empresa (UADE)",
+      "issuedOn": "2026-11-08",
+      "status": "issued",
+      "hasAnalysis": true
+    },
+    {
+      "title": "Ingeniería de Datos I",
+      "type": "academic_subject",
+      "issuerName": "Universidad Argentina de la Empresa (UADE)",
+      "issuedOn": "2026-10-27",
+      "status": "issued",
+      "hasAnalysis": true
+    },
+    {
+      "title": "Análisis y Visualización de Datos con Power BI",
+      "type": "course",
+      "issuerName": "Plataforma de Cursos Demo",
+      "issuedOn": "2026-10-27",
+      "status": "issued",
+      "hasAnalysis": true
+    },
+    {
+      "title": "Análisis de datos con Python para negocios",
+      "type": "course",
+      "issuerName": "Plataforma de Cursos Demo",
+      "issuedOn": "2026-10-20",
+      "status": "issued",
+      "hasAnalysis": true
+    }
+  ],
+  "featuredCredential": {
+    "title": "Fundamentos de AWS para Ingeniería de Datos",
+    "type": "course",
+    "issuerName": "Plataforma de Cursos Demo",
+    "issuerDisplayDid": "did:example:course-platform-issuer-demo",
+    "issuedAt": "2026-12-08T11:18:42Z",
+    "hours": 24,
+    "description": "Curso introductorio orientado al diseño y procesamiento de flujos de datos en la nube utilizando servicios de Amazon Web Services. Se trabajan conceptos de data lakes, almacenamiento de datos en Amazon S3, procesos ETL con AWS Glue, consultas mediante Athena y almacenamiento analítico con Amazon Redshift. Incluye ejercicios de procesamiento y automatización utilizando Python y SQL, junto con conceptos básicos de calidad, seguridad y organización de pipelines de datos.",
+    "credentialSubject": {
+      "achievementName": "Fundamentos de AWS para Ingeniería de Datos",
+      "institutionName": "Plataforma de Cursos Demo",
+      "completionDate": "2026-12-07",
+      "academicPeriod": null,
+      "programName": null,
+      "grade": null,
+      "providerName": null,
+      "platformName": null,
+      "modality": "Presencial",
+      "level": null,
+      "externalUrl": null,
+      "skills": [],
+      "competencies": [],
+      "learningOutcomes": [
+        "Contenidos principales:",
+        "• Fundamentos de cloud computing aplicado a datos",
+        "• Amazon S3 y data lakes",
+        "• Procesos ETL",
+        "• AWS Glue",
+        "• Amazon Athena",
+        "• Amazon Redshift",
+        "• Pipelines de datos",
+        "• Procesamiento con Python",
+        "• Consultas y transformación con SQL",
+        "• Conceptos básicos de seguridad e IAM"
+      ]
+    },
+    "semanticAnalysis": {
+      "status": "partial",
+      "areas": [
+        "Ingeniería de Datos",
+        "Bases de Datos"
+      ],
+      "skills": [
+        "Python",
+        "SQL",
+        "Cloud Computing"
+      ],
+      "concepts": [
+        "procesos",
+        "SQL",
+        "etl"
+      ],
+      "qualityFlags": [
+        "area_assignment_low_confidence",
+        "semantic_quality_low",
+        "skills_detection_reliability_medium",
+        "hours_distribution_reliability_low_or_absent",
+        "no_curricular_sections_detected"
+      ],
+      "analyzedOn": "2026-12-08",
+      "inputMode": "text",
+      "sourceTypes": [
+        "text_evidence"
+      ]
+    }
+  },
+  "historicalVerification": {
+    "observedAt": "2026-12-11T15:35:38.756Z",
+    "result": "valid_issued",
+    "authenticity": "VERIFIED",
+    "credentialStatus": "ACTIVE",
+    "blockchainEvidence": "REGISTERED",
+    "canonicalHash": "0x63a752b3ba2c2ac029fab52a19f7b0fe549d6808dc67d6ee507de9c748564dd3",
+    "canonicalizationVersion": "canon_v2",
+    "proof": {
+      "type": "ScopeCredentialProof2026",
+      "profile": "scope-proof-v1",
+      "cryptosuite": "ecdsa-secp256k1-eip191",
+      "proofPurpose": "assertionMethod",
+      "verificationMethod": "did:web:api.scopeedu.technology:did:issuers:055bb876-b98d-4925-a38c-e7e65aeea535#assert-1",
+      "canonicalizationVersion": "canon_v2",
+      "hashAlgorithm": "sha-256",
+      "proofValue": "0xa905274ae6a9f4d7c5a84d797c626a7811b7ad2bcc186daabba3d24ab14197c20f30cf79a13adf816d6aa4e5b53ba03543413dbcb6decf1bbcfa797580ace8d91b"
+    },
+    "chain": {
+      "network": "base_sepolia",
+      "chainId": 84532,
+      "contractAddress": "0xCb7401e268f61b1242B17fE141453471CFbdc6e1",
+      "txHash": "0xa6501658fdbff5b3a29c67047336f5a0c7587a7556561600d4f53185e77090ca",
+      "blockNumber": 69034270,
+      "registrantAddress": "0x54013787DbD9343D257C242c3407788998c05b2E",
+      "registeredAt": "2026-12-08T11:18:42Z"
+    },
+    "issuerDidDocument": {
+      "@context": [
+        "https://www.w3.org/ns/did/v1",
+        "https://www.w3.org/ns/cid/v1"
+      ],
+      "id": "did:web:api.scopeedu.technology:did:issuers:055bb876-b98d-4925-a38c-e7e65aeea535",
+      "verificationMethod": [
+        {
+          "id": "did:web:api.scopeedu.technology:did:issuers:055bb876-b98d-4925-a38c-e7e65aeea535#assert-1",
+          "type": "JsonWebKey",
+          "controller": "did:web:api.scopeedu.technology:did:issuers:055bb876-b98d-4925-a38c-e7e65aeea535",
+          "publicKeyJwk": {
+            "kty": "EC",
+            "crv": "secp256k1",
+            "kid": "assert-1",
+            "x": "Z05Yn1APv8ZcU_Oph-h2XWwWngOljs9Hds-H62JbVbM",
+            "y": "48cUit78f4saF0CPeG9UVX3Od5Xq5pZF-gt3Pfob1EE"
+          }
+        }
+      ],
+      "assertionMethod": [
+        "did:web:api.scopeedu.technology:did:issuers:055bb876-b98d-4925-a38c-e7e65aeea535#assert-1"
+      ]
+    },
+    "issuerDidDocumentSha256": "c4f5c055d1d31afff6c2328e722505cc2a88c83be8b1620804fbf5a1dc1a9c55",
+    "issuerDidDocumentRetrievedAt": "2026-12-11T15:35:38.110Z"
+  },
+  "profile": {
+    "credentialsCount": 9,
+    "totalOfficialHours": 93,
+    "credentialsWithoutHours": 5,
+    "narrative": "Segun las credenciales emitidas y los analisis disponibles, la trayectoria muestra formacion en Algoritmos y Estructuras de Datos, Bases de Datos y Ciberseguridad. Se observan contenidos relacionados con Análisis de Datos, Análisis Financiero, Cloud Computing y Python. Las horas oficiales declaradas suman 93. La cobertura de horas es parcial porque algunas credenciales no las informan.",
+    "areas": [
+      {
+        "label": "Algoritmos y Estructuras de Datos",
+        "estimatedHours": null,
+        "aiInferredCount": 1,
+        "issuerReviewedCount": 0
+      },
+      {
+        "label": "Bases de Datos",
+        "estimatedHours": 92,
+        "aiInferredCount": 3,
+        "issuerReviewedCount": 0
+      },
+      {
+        "label": "Ciberseguridad",
+        "estimatedHours": null,
+        "aiInferredCount": 1,
+        "issuerReviewedCount": 0
+      },
+      {
+        "label": "Datos",
+        "estimatedHours": 40,
+        "aiInferredCount": 2,
+        "issuerReviewedCount": 0
+      },
+      {
+        "label": "Ingeniería de Datos",
+        "estimatedHours": 44,
+        "aiInferredCount": 3,
+        "issuerReviewedCount": 0
+      },
+      {
+        "label": "Inteligencia Artificial",
+        "estimatedHours": 96,
+        "aiInferredCount": 2,
+        "issuerReviewedCount": 0
+      }
+    ],
+    "skills": [
+      {
+        "label": "Análisis de Datos",
+        "aiInferredCount": 4
+      },
+      {
+        "label": "Análisis Financiero",
+        "aiInferredCount": 1
+      },
+      {
+        "label": "Cloud Computing",
+        "aiInferredCount": 2
+      },
+      {
+        "label": "Python",
+        "aiInferredCount": 2
+      },
+      {
+        "label": "Resolución de Problemas",
+        "aiInferredCount": 2
+      },
+      {
+        "label": "Seguridad Informática",
+        "aiInferredCount": 1
+      },
+      {
+        "label": "SQL",
+        "aiInferredCount": 2
+      },
+      {
+        "label": "Toma de Decisiones",
+        "aiInferredCount": 2
+      }
+    ],
+    "concepts": [
+      "actuadores",
+      "algebra",
+      "analisis exploratorio de datos",
+      "análisis financiero",
+      "arboles de decision",
+      "archivos",
+      "arquitectura",
+      "autenticación",
+      "automatización",
+      "bcnf",
+      "calidad de datos",
+      "capas",
+      "clases",
+      "claves",
+      "clustering",
+      "codificación",
+      "complejidad",
+      "componentes"
+    ],
+    "generatedOn": "2026-12-09"
+  },
+  "objective": {
+    "title": "Data Engineer Junior",
+    "titleNote": "Título generalizado; el texto del aviso es el original.",
+    "objectiveType": "EMPLOYMENT",
+    "sourceOriginalText": "Buscamos incorporar un Data Engineer Jr. para participar en el desarrollo y mantenimiento de soluciones de datos utilizadas por los equipos de Analytics y Business Intelligence.\nLa persona se integrará a un equipo encargado de construir procesos de ingesta, transformación y disponibilización de información proveniente de distintas fuentes.\nRequisitos\n•\tConocimientos de SQL y modelado de bases de datos relacionales.\n•\tConocimientos de Python para procesamiento y automatización de datos.\n•\tComprensión de procesos ETL y construcción de pipelines de datos.\n•\tConocimientos básicos de servicios de datos en AWS, especialmente S3, Glue o Redshift.\n•\tConocimientos de herramientas de visualización o Business Intelligence, como Power BI.\n•\tCapacidad de resolución de problemas y análisis de información.\n•\tAl menos 1 año de experiencia laboral trabajando con datos o sistemas de información.\nDeseable\n•\tExperiencia utilizando Apache Airflow u otras herramientas de orquestación de pipelines.\n",
+    "requirements": [
+      {
+        "id": "req_01",
+        "order": 1,
+        "text": "Conocimientos de SQL.",
+        "sourceQuote": "•\tConocimientos de SQL y modelado de bases de datos relacionales."
+      },
+      {
+        "id": "req_02",
+        "order": 2,
+        "text": "Conocimientos de modelado de bases de datos relacionales.",
+        "sourceQuote": "•\tConocimientos de SQL y modelado de bases de datos relacionales."
+      },
+      {
+        "id": "req_03",
+        "order": 3,
+        "text": "Conocimientos de Python para procesamiento y automatización de datos.",
+        "sourceQuote": "•\tConocimientos de Python para procesamiento y automatización de datos."
+      },
+      {
+        "id": "req_04",
+        "order": 4,
+        "text": "Comprensión de procesos ETL y construcción de pipelines de datos.",
+        "sourceQuote": "•\tComprensión de procesos ETL y construcción de pipelines de datos."
+      },
+      {
+        "id": "req_05",
+        "order": 5,
+        "text": "Conocimientos básicos de servicios de datos en AWS, especialmente S3, Glue o Redshift.",
+        "sourceQuote": "•\tConocimientos básicos de servicios de datos en AWS, especialmente S3, Glue o Redshift."
+      },
+      {
+        "id": "req_06",
+        "order": 6,
+        "text": "Conocimientos de herramientas de visualización o Business Intelligence, como Power BI.",
+        "sourceQuote": "•\tConocimientos de herramientas de visualización o Business Intelligence, como Power BI."
+      },
+      {
+        "id": "req_07",
+        "order": 7,
+        "text": "Deseable: experiencia utilizando Apache Airflow u otras herramientas de orquestación de pipelines.",
+        "sourceQuote": "Deseable\n•\tExperiencia utilizando Apache Airflow u otras herramientas de orquestación de pipelines."
+      }
+    ]
+  },
+  "reasoning": {
+    "analyzedOn": "2026-12-08",
+    "stateSummary": {
+      "supportedCount": 6,
+      "partiallySupportedCount": 0,
+      "insufficientEvidenceCount": 0,
+      "abstainCount": 0,
+      "notAssessableCount": 1
+    },
+    "results": [
+      {
+        "id": "req_01",
+        "text": "Conocimientos de SQL.",
+        "finalState": "SUPPORTED",
+        "supportedWeakerClaim": null,
+        "evidence": [
+          {
+            "excerpt": "• Adquirir las bases del lenguaje SQL y de la interfaz del software a utilizar para implementar estos conceptos",
+            "contextBefore": "lacional) .\n• Comprender el mecanismo de normalización a fin de obtener el mejor diseño lógico.\n",
+            "contextAfter": "\nII. Aporte a los ejes transversales\nDescripción de los ejes transversales en las unidades temát",
+            "pageNumber": 2,
+            "coverage": "FULL",
+            "sourceKind": "DOCUMENT",
+            "credentialTitle": "Ingeniería de Datos I",
+            "credentialType": "academic_subject",
+            "issuerName": "Universidad Argentina de la Empresa (UADE)"
+          },
+          {
+            "excerpt": "Incluye ejercicios de procesamiento y automatización utilizando Python y SQL, junto con conceptos básicos de calidad, seguridad y organización de pipelines de datos.",
+            "contextBefore": "sos ETL con AWS Glue, consultas mediante Athena y almacenamiento analítico con Amazon Redshift. ",
+            "contextAfter": "\n\nResultados de aprendizaje declarados:\n- Contenidos principales:\n- • Fundamentos de cloud compu",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Fundamentos de AWS para Ingeniería de Datos",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          }
+        ]
+      },
+      {
+        "id": "req_02",
+        "text": "Conocimientos de modelado de bases de datos relacionales.",
+        "finalState": "SUPPORTED",
+        "supportedWeakerClaim": null,
+        "evidence": [
+          {
+            "excerpt": "• Reconocer y analizar los distintos modelos de Base de Datos, haciendo hincapié en el modelo relacional y sus componentes\nestructurales y de gestion (álgebra relacional) .",
+            "contextBefore": "s distintas estructuras (pistas, sectores,\níndices, etc.) y el impacto en los sistemas de base.\n",
+            "contextAfter": "\n• Comprender el mecanismo de normalización a fin de obtener el mejor diseño lógico.\n• Adquirir ",
+            "pageNumber": 2,
+            "coverage": "FULL",
+            "sourceKind": "DOCUMENT",
+            "credentialTitle": "Ingeniería de Datos I",
+            "credentialType": "academic_subject",
+            "issuerName": "Universidad Argentina de la Empresa (UADE)"
+          },
+          {
+            "excerpt": "• Comprender el mecanismo de normalización a fin de obtener el mejor diseño lógico.",
+            "contextBefore": "pié en el modelo relacional y sus componentes\nestructurales y de gestion (álgebra relacional) .\n",
+            "contextAfter": "\n• Adquirir las bases del lenguaje SQL y de la interfaz del software a utilizar para implementar",
+            "pageNumber": 2,
+            "coverage": "FULL",
+            "sourceKind": "DOCUMENT",
+            "credentialTitle": "Ingeniería de Datos I",
+            "credentialType": "academic_subject",
+            "issuerName": "Universidad Argentina de la Empresa (UADE)"
+          }
+        ]
+      },
+      {
+        "id": "req_03",
+        "text": "Conocimientos de Python para procesamiento y automatización de datos.",
+        "finalState": "SUPPORTED",
+        "supportedWeakerClaim": null,
+        "evidence": [
+          {
+            "excerpt": "- • Dominar Python desde cero: Entender variables, estructuras de datos, funciones y bucles aplicados a problemas comerciales reales.",
+            "contextBefore": "tos masivas y comunicar hallazgos visuales a tomadores de decisiones.\n\nCompetencias declaradas:\n",
+            "contextAfter": "\n- • Manipular datos con Pandas y NumPy: Cargar, filtrar, unir y transformar tablas de ventas, i",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Análisis de datos con Python para negocios",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "- • Manipular datos con Pandas y NumPy: Cargar, filtrar, unir y transformar tablas de ventas, inventarios o marketing en segundos.",
+            "contextBefore": "r variables, estructuras de datos, funciones y bucles aplicados a problemas comerciales reales.\n",
+            "contextAfter": "\n- • Crear visualizaciones de impacto: Construir gráficos claros con Matplotlib y Seaborn para e",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Análisis de datos con Python para negocios",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "- • Automatizar procesos: Reemplazar tareas repetitivas de Excel (como cruzar múltiples archivos CSV) mediante scripts eficientes.",
+            "contextBefore": "mpacto: Construir gráficos claros con Matplotlib y Seaborn para explicar tendencias de mercado.\n",
+            "contextAfter": "\n- • Aplicar casos prácticos de negocio: Resolver problemas de segmentación de clientes, análisi",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Análisis de datos con Python para negocios",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "Incluye ejercicios de procesamiento y automatización utilizando Python y SQL, junto con conceptos básicos de calidad, seguridad y organización de pipelines de datos.",
+            "contextBefore": "sos ETL con AWS Glue, consultas mediante Athena y almacenamiento analítico con Amazon Redshift. ",
+            "contextAfter": "\n\nResultados de aprendizaje declarados:\n- Contenidos principales:\n- • Fundamentos de cloud compu",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Fundamentos de AWS para Ingeniería de Datos",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          }
+        ]
+      },
+      {
+        "id": "req_04",
+        "text": "Comprensión de procesos ETL y construcción de pipelines de datos.",
+        "finalState": "SUPPORTED",
+        "supportedWeakerClaim": null,
+        "evidence": [
+          {
+            "excerpt": "Curso introductorio orientado al diseño y procesamiento de flujos de datos en la nube utilizando servicios de Amazon Web Services.",
+            "contextBefore": "Nombre del curso:\nFundamentos de AWS para Ingeniería de Datos\n\nDescripcion:\n",
+            "contextAfter": " Se trabajan conceptos de data lakes, almacenamiento de datos en Amazon S3, procesos ETL con AWS",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Fundamentos de AWS para Ingeniería de Datos",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "Se trabajan conceptos de data lakes, almacenamiento de datos en Amazon S3, procesos ETL con AWS Glue, consultas mediante Athena y almacenamiento analítico con Amazon Redshift.",
+            "contextBefore": "seño y procesamiento de flujos de datos en la nube utilizando servicios de Amazon Web Services. ",
+            "contextAfter": " Incluye ejercicios de procesamiento y automatización utilizando Python y SQL, junto con concept",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Fundamentos de AWS para Ingeniería de Datos",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "Incluye ejercicios de procesamiento y automatización utilizando Python y SQL, junto con conceptos básicos de calidad, seguridad y organización de pipelines de datos.",
+            "contextBefore": "sos ETL con AWS Glue, consultas mediante Athena y almacenamiento analítico con Amazon Redshift. ",
+            "contextAfter": "\n\nResultados de aprendizaje declarados:\n- Contenidos principales:\n- • Fundamentos de cloud compu",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Fundamentos de AWS para Ingeniería de Datos",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          }
+        ]
+      },
+      {
+        "id": "req_05",
+        "text": "Conocimientos básicos de servicios de datos en AWS, especialmente S3, Glue o Redshift.",
+        "finalState": "SUPPORTED",
+        "supportedWeakerClaim": null,
+        "evidence": [
+          {
+            "excerpt": "Curso introductorio orientado al diseño y procesamiento de flujos de datos en la nube utilizando servicios de Amazon Web Services.",
+            "contextBefore": "Nombre del curso:\nFundamentos de AWS para Ingeniería de Datos\n\nDescripcion:\n",
+            "contextAfter": " Se trabajan conceptos de data lakes, almacenamiento de datos en Amazon S3, procesos ETL con AWS",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Fundamentos de AWS para Ingeniería de Datos",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "Se trabajan conceptos de data lakes, almacenamiento de datos en Amazon S3, procesos ETL con AWS Glue, consultas mediante Athena y almacenamiento analítico con Amazon Redshift.",
+            "contextBefore": "seño y procesamiento de flujos de datos en la nube utilizando servicios de Amazon Web Services. ",
+            "contextAfter": " Incluye ejercicios de procesamiento y automatización utilizando Python y SQL, junto con concept",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Fundamentos de AWS para Ingeniería de Datos",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          }
+        ]
+      },
+      {
+        "id": "req_06",
+        "text": "Conocimientos de herramientas de visualización o Business Intelligence, como Power BI.",
+        "finalState": "SUPPORTED",
+        "supportedWeakerClaim": null,
+        "evidence": [
+          {
+            "excerpt": "- • Crear visualizaciones de impacto: Construir gráficos claros con Matplotlib y Seaborn para explicar tendencias de mercado.",
+            "contextBefore": "mPy: Cargar, filtrar, unir y transformar tablas de ventas, inventarios o marketing en segundos.\n",
+            "contextAfter": "\n- • Automatizar procesos: Reemplazar tareas repetitivas de Excel (como cruzar múltiples archivo",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Análisis de datos con Python para negocios",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "A lo largo del programa, aprenderás a conectarte a diversas fuentes de información, limpiar y modelar datos de forma eficiente, y aplicar fórmulas DAX para cálculos avanzados.",
+            "contextBefore": " transformar datos crudos en decisiones estratégicas mediante el dominio de Microsoft Power BI. ",
+            "contextAfter": " Al finalizar, serás capaz de diseñar tableros de control e informes interactivos de alto impact",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Análisis y Visualización de Datos con Power BI",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "- Diseño de informes interactivos de alto impacto visual",
+            "contextBefore": " datos (Power Query)\n- Modelado de datos y relaciones\n- Introducción a funciones y fórmulas DAX\n",
+            "contextAfter": "\n- Uso de filtros, segmentadores y jerarquías\n- Publicación y uso compartido de informes",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Análisis y Visualización de Datos con Power BI",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "- Uso de filtros, segmentadores y jerarquías",
+            "contextBefore": "ntroducción a funciones y fórmulas DAX\n- Diseño de informes interactivos de alto impacto visual\n",
+            "contextAfter": "\n- Publicación y uso compartido de informes",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Análisis y Visualización de Datos con Power BI",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "- Publicación y uso compartido de informes",
+            "contextBefore": "ño de informes interactivos de alto impacto visual\n- Uso de filtros, segmentadores y jerarquías\n",
+            "contextAfter": null,
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Análisis y Visualización de Datos con Power BI",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          }
+        ]
+      },
+      {
+        "id": "req_07",
+        "text": "Deseable: experiencia utilizando Apache Airflow u otras herramientas de orquestación de pipelines.",
+        "finalState": "NOT_ASSESSABLE",
+        "supportedWeakerClaim": null,
+        "evidence": [
+          {
+            "excerpt": "Curso introductorio orientado al diseño y procesamiento de flujos de datos en la nube utilizando servicios de Amazon Web Services.",
+            "contextBefore": "Nombre del curso:\nFundamentos de AWS para Ingeniería de Datos\n\nDescripcion:\n",
+            "contextAfter": " Se trabajan conceptos de data lakes, almacenamiento de datos en Amazon S3, procesos ETL con AWS",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Fundamentos de AWS para Ingeniería de Datos",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "Se trabajan conceptos de data lakes, almacenamiento de datos en Amazon S3, procesos ETL con AWS Glue, consultas mediante Athena y almacenamiento analítico con Amazon Redshift.",
+            "contextBefore": "seño y procesamiento de flujos de datos en la nube utilizando servicios de Amazon Web Services. ",
+            "contextAfter": " Incluye ejercicios de procesamiento y automatización utilizando Python y SQL, junto con concept",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Fundamentos de AWS para Ingeniería de Datos",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          },
+          {
+            "excerpt": "Incluye ejercicios de procesamiento y automatización utilizando Python y SQL, junto con conceptos básicos de calidad, seguridad y organización de pipelines de datos.",
+            "contextBefore": "sos ETL con AWS Glue, consultas mediante Athena y almacenamiento analítico con Amazon Redshift. ",
+            "contextAfter": "\n\nResultados de aprendizaje declarados:\n- Contenidos principales:\n- • Fundamentos de cloud compu",
+            "pageNumber": null,
+            "coverage": "FULL",
+            "sourceKind": "TEXT",
+            "credentialTitle": "Fundamentos de AWS para Ingeniería de Datos",
+            "credentialType": "course",
+            "issuerName": "Plataforma de Cursos Demo"
+          }
+        ]
+      }
+    ]
+  }
+}
