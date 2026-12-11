@@ -82,26 +82,26 @@ export function Problem() {
           lead="Títulos, materias, cursos y certificaciones quedan repartidos entre instituciones y plataformas. Frente a una oportunidad concreta aparecen tres preguntas que hoy se responden a mano."
         />
 
-        <ol className="mt-14 grid gap-5 lg:grid-cols-3">
+        <ol className="mt-16 grid border-y border-border-default lg:grid-cols-3 lg:divide-x lg:divide-border-default">
           {QUESTIONS.map((question, index) => (
             <li
               key={question.title}
               style={{ '--d': index } as React.CSSProperties}
               className={
                 index === 2
-                  ? 'reveal lift flex flex-col rounded-dialog border border-accent bg-surface p-7 shadow-card md:p-8'
-                  : 'reveal lift flex flex-col rounded-dialog border border-border-default bg-surface p-7 shadow-card md:p-8'
+                  ? 'question reveal question-key relative flex flex-col py-9 lg:px-9 lg:last:pr-0'
+                  : 'question reveal relative flex flex-col border-b border-border-default py-9 lg:border-b-0 lg:px-9 lg:first:pl-0'
               }
             >
-              <div className="flex items-center justify-between">
-                <span className={`grid size-11 place-items-center rounded-control ${question.tone}`}>
+              <div className="flex items-end justify-between gap-4">
+                <span aria-hidden className="question-numeral display-title text-6xl leading-none md:text-7xl">0{index + 1}</span>
+                <span className={`grid size-10 place-items-center rounded-control ${question.tone}`}>
                   <question.icon className="size-5" aria-hidden />
                 </span>
-                <span className="text-sm font-semibold text-text-subtle">0{index + 1}</span>
               </div>
-              <h3 className="mt-6 text-xl font-semibold tracking-tight text-text-strong md:text-2xl">{question.title}</h3>
+              <h3 className="mt-7 text-xl font-semibold tracking-tight text-text-strong md:text-2xl">{question.title}</h3>
               <p className="mt-3 flex-1 leading-7 text-text-muted">{question.text}</p>
-              <div aria-hidden className="mt-7 rounded-card border border-dashed border-border-strong bg-surface-muted p-4">
+              <div aria-hidden className="question-visual mt-7 rounded-card border border-dashed border-border-strong bg-surface-muted p-4">
                 <Visual kind={question.visual} />
               </div>
             </li>
@@ -115,15 +115,14 @@ export function Problem() {
             </p>
             <p className="text-2xl font-semibold tracking-tight md:text-3xl">De credenciales verificables a una trayectoria interpretable</p>
           </div>
-          <ol className="grid gap-3 p-7 sm:grid-cols-2 md:p-9 lg:grid-cols-4 lg:gap-0">
+          <ol className="flow-rail relative grid gap-7 p-7 md:p-9 lg:grid-cols-4 lg:gap-8">
             {FLOW.map(([title, text], index) => (
-              <li key={title} style={{ '--d': index + 2 } as React.CSSProperties} className="reveal relative rounded-card border border-white/12 bg-white/[0.05] p-5 lg:mr-4 lg:last:mr-0">
-                <span className="text-xs font-semibold text-teal-100">0{index + 1}</span>
-                <p className="mt-2 font-semibold">{title}</p>
+              <li key={title} style={{ '--d': index } as React.CSSProperties} className="flow-step relative pl-11 lg:pt-12 lg:pl-0">
+                <span aria-hidden className="flow-node absolute top-0 left-0 grid size-8 place-items-center rounded-full border border-teal-100/50 bg-inverse text-xs font-semibold text-teal-100">
+                  {index + 1}
+                </span>
+                <p className="font-semibold">{title}</p>
                 <p className="mt-1.5 text-sm leading-6 text-brand-100/80">{text}</p>
-                {index < FLOW.length - 1 ? (
-                  <ArrowRight className="absolute top-1/2 -right-[1.05rem] hidden size-4 -translate-y-1/2 text-teal-100 lg:block" aria-hidden />
-                ) : null}
               </li>
             ))}
           </ol>

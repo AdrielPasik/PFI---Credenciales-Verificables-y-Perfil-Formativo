@@ -315,3 +315,405 @@ body {
     transition: none;
   }
 }
+
+/* ───────────── v5 · Portada: hilo de evidencia y profundidad ───────────── */
+
+/* Línea de horizonte: separa la portada del contenido con un trazo de luz, no con un bloque. */
+.hero-horizon {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(167 227 228 / 0.45) 30%, rgb(167 227 228 / 0.45) 70%, transparent);
+  pointer-events: none;
+}
+
+/* Entrada de la marca: un ascenso breve con el halo, sin pantalla de carga. */
+@keyframes logo-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.logo-rise {
+  animation: logo-rise 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Titular: cada línea sube detrás de una máscara (lectura inmediata, sin parpadeos). */
+.line-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.line-mask > span {
+  display: inline-block;
+  animation: line-up 900ms cubic-bezier(0.2, 0.75, 0.15, 1) both;
+  animation-delay: calc(120ms + var(--d, 0) * 110ms);
+}
+@keyframes line-up {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Escenario con profundidad: `translate` para el puntero, `transform` para la entrada. */
+.hero-stage [class*='depth-'] {
+  transition: translate 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.hero-stage .depth-1 {
+  translate: calc(var(--px, 0) * -10px) calc(var(--py, 0) * -8px);
+}
+.hero-stage .depth-2 {
+  translate: calc(var(--px, 0) * -5px) calc(var(--py, 0) * -4px);
+}
+.hero-stage .depth-3 {
+  translate: calc(var(--px, 0) * 8px) calc(var(--py, 0) * 6px);
+}
+.hero-stage .depth-4 {
+  translate: calc(var(--px, 0) * 14px) calc(var(--py, 0) * 10px);
+}
+
+.stack-card {
+  rotate: var(--r, 0deg);
+  opacity: 0.85;
+  animation: stack-in 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--d, 0) * 110ms);
+}
+@keyframes stack-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 0.85;
+    transform: none;
+  }
+}
+.stack-front,
+.goal-chip,
+.verify-chip {
+  animation: rise-in 800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--d, 0) * 110ms);
+}
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.stack-front {
+  transition:
+    translate 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 300ms ease;
+}
+
+/* El hilo se dibuja una vez desde la credencial hasta el objetivo. */
+.hero-thread .thread-path {
+  stroke: rgb(143 213 217 / 0.85);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  vector-effect: non-scaling-stroke;
+  animation: thread-draw 1100ms cubic-bezier(0.6, 0, 0.2, 1) 900ms forwards;
+}
+.hero-thread .thread-node {
+  fill: #8fd5d9;
+  opacity: 0;
+  animation: node-in 400ms ease 800ms forwards;
+}
+@keyframes thread-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes node-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Microinteracción de presión en botones y controles principales. */
+.press {
+  transition-property: transform, background-color, border-color, color, box-shadow;
+}
+.press:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-rise,
+  .line-mask > span,
+  .stack-card,
+  .stack-front,
+  .goal-chip,
+  .verify-chip {
+    animation: none;
+  }
+  .hero-thread .thread-path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .hero-thread .thread-node {
+    animation: none;
+    opacity: 1;
+  }
+  .hero-stage [class*='depth-'] {
+    translate: none;
+    transition: none;
+  }
+}
+
+/* ───────────── v5 · Ritmo editorial, hilo y microinteracciones ───────────── */
+
+/* Progreso de lectura bajo el encabezado (animación ligada al scroll, sin JS). */
+.scroll-progress {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  transform-origin: left;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, var(--traza-accent), #8fd5d9);
+  opacity: 0;
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    opacity: 1;
+    animation: read-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes read-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Preguntas del problema: columnas editoriales con numeral grande, sin tarjetas. */
+.question-numeral {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--traza-border-strong);
+  transition: -webkit-text-stroke-color 300ms ease;
+}
+.question:hover .question-numeral,
+.question-key .question-numeral {
+  -webkit-text-stroke-color: var(--traza-accent);
+}
+.question-key::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--traza-accent);
+  transform-origin: left;
+  transform: scaleX(0);
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 400ms;
+}
+@media (min-width: 64rem) {
+  .question-key::before {
+    left: 2.25rem;
+  }
+}
+.question-key.is-visible::before,
+html:not(.js) .question-key::before {
+  transform: scaleX(1);
+}
+.question-visual {
+  transition:
+    border-color 300ms ease,
+    transform 300ms ease;
+}
+.question:hover .question-visual {
+  border-color: var(--traza-accent);
+  transform: translateY(-2px);
+}
+
+/* Circuito de la propuesta: un hilo une los cuatro pasos y se traza al entrar en pantalla. */
+.flow-rail::before {
+  content: '';
+  position: absolute;
+  background: linear-gradient(var(--traza-accent), #8fd5d9);
+  transform-origin: top;
+  transform: scaleY(0);
+  transition: transform 1200ms cubic-bezier(0.6, 0, 0.2, 1) 200ms;
+  left: calc(1.75rem + 1rem - 0.5px);
+  top: 2.75rem;
+  bottom: 3.5rem;
+  width: 1px;
+}
+@media (min-width: 48rem) {
+  .flow-rail::before {
+    left: calc(2.25rem + 1rem - 0.5px);
+    top: 3.25rem;
+  }
+}
+@media (min-width: 64rem) {
+  .flow-rail::before {
+    left: calc(2.25rem + 1rem);
+    right: calc(2.25rem + (100% - 10.5rem) / 4 - 1rem);
+    top: calc(2.25rem + 1rem - 0.5px);
+    bottom: auto;
+    width: auto;
+    height: 1px;
+    background: linear-gradient(90deg, var(--traza-accent), #8fd5d9);
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+}
+.is-visible .flow-rail::before,
+html:not(.js) .flow-rail::before {
+  transform: none;
+}
+.flow-node {
+  z-index: 1;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    border-color 300ms ease;
+  transition-delay: calc(300ms + var(--d, 0) * 260ms);
+}
+.is-visible .flow-node {
+  background: var(--traza-accent-solid, #24727e);
+  border-color: transparent;
+  color: #fff;
+}
+.js .flow-step {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 600ms ease,
+    transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(200ms + var(--d, 0) * 260ms);
+}
+.js .is-visible .flow-step {
+  opacity: 1;
+  transform: none;
+}
+
+/* Requisitos: el indicador se desliza al elegido. */
+.req-indicator {
+  transition:
+    top 380ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    height 380ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Traza: un pulso recorre el hilo una vez y el mapa se enciende capa por capa. */
+.trace-line::after {
+  content: '';
+  position: absolute;
+  left: calc(1rem - 4px);
+  top: 1rem;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--traza-accent);
+  box-shadow: 0 0 0 4px var(--traza-accent-tint);
+  opacity: 0;
+  animation: thread-pulse 1100ms cubic-bezier(0.5, 0, 0.3, 1) 250ms both;
+}
+@keyframes thread-pulse {
+  0% {
+    opacity: 0;
+    top: 1rem;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    top: calc(100% - 1.5rem);
+  }
+}
+.trace-map-step {
+  animation: map-on 360ms ease both;
+  animation-delay: calc(var(--i, 0) * 110ms + 150ms);
+}
+.trace-map-link {
+  animation: link-on 360ms ease both;
+  animation-delay: calc(var(--i, 0) * 110ms + 100ms);
+}
+@keyframes map-on {
+  from {
+    color: var(--traza-text-subtle);
+    border-color: var(--traza-border-default);
+  }
+  to {
+    color: var(--traza-accent);
+    border-color: var(--traza-accent-tint);
+  }
+}
+@keyframes link-on {
+  from {
+    background: var(--traza-border-strong);
+  }
+  to {
+    background: var(--traza-accent);
+  }
+}
+.evidence-card {
+  transition:
+    border-color 250ms ease,
+    box-shadow 250ms ease,
+    transform 250ms ease;
+}
+.evidence-card:hover {
+  transform: translateY(-1px);
+}
+
+/* Encabezados de sección: un trazo breve antes del eyebrow, el hilo como firma visual. */
+.eyebrow::before {
+  content: '';
+  display: inline-block;
+  width: 1.25rem;
+  height: 1px;
+  margin-right: 0.6rem;
+  vertical-align: middle;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress {
+    animation: none;
+    opacity: 0;
+  }
+  .question-key::before,
+  .flow-rail::before {
+    transition: none;
+    transform: none;
+  }
+  .js .flow-step {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .trace-line::after {
+    animation: none;
+    opacity: 0;
+  }
+  .trace-map-step,
+  .trace-map-link {
+    animation: none;
+  }
+  .req-indicator {
+    transition: none;
+  }
+}

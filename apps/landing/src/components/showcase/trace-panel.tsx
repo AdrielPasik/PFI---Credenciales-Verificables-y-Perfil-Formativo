@@ -74,7 +74,18 @@ export function TracePanel({ trace, id }: { trace: Trace; id: string }) {
   return (
     <div id={id} className="trace-panel mt-3 rounded-card border border-accent-tint bg-surface p-4 md:p-5">
       <p className="text-xs font-semibold tracking-wider text-accent uppercase">Del resultado a la fuente</p>
-      <ol className="trace-line relative mt-4">
+      {/* Mapa del hilo: cada capa se enciende cuando la traza llega a ella. */}
+      <p aria-hidden className="trace-map mt-3 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[0.7rem] font-semibold text-text-subtle">
+        {['Requisito', 'Evidencia', 'Credencial', 'Interpretación', 'Fuente'].map((label, index) => (
+          <span key={label} className="inline-flex items-center gap-1.5">
+            {index > 0 ? <span className="trace-map-link h-px w-3 bg-border-strong" style={{ '--i': index } as React.CSSProperties} /> : null}
+            <span className="trace-map-step rounded-pill border border-border-default px-2 py-0.5" style={{ '--i': index } as React.CSSProperties}>
+              {label}
+            </span>
+          </span>
+        ))}
+      </p>
+      <ol className="trace-line relative mt-5">
         <Layer index={0} kind="rules" icon={<Gavel className="size-4" aria-hidden />} title={`Requisito ${requirement.index + 1}`}>
           {requirement.text} <strong className="font-semibold text-text-strong">{STATE_LABEL[requirement.finalState] ?? requirement.finalState}.</strong>{' '}
           El estado lo fija una política determinista, no el modelo.
