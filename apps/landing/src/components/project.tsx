@@ -1,4 +1,5 @@
 import { Award, Code2, GraduationCap, UserRound } from 'lucide-react';
+import { asset } from '@/lib/asset';
 
 const REPOSITORY = 'https://github.com/AdrielPasik/PFI---Credenciales-Verificables-y-Perfil-Formativo';
 
@@ -41,7 +42,7 @@ export function Project() {
           </div>
           <div className="ambient-surface flex flex-col justify-between gap-10 p-8 text-white md:p-12">
             <div className="ambient-light" aria-hidden />
-            <img src="/brand/scope-logo-invertido-640.webp" alt="Scope" width={144} height={144} loading="lazy" className="w-36" />
+            <img src={asset("/brand/scope-logo-invertido-640.webp")} alt="Scope" width={144} height={144} loading="lazy" className="w-36" />
             <blockquote className="text-2xl leading-snug font-semibold tracking-tight">
               “Una nueva forma de entender tu trayectoria.”
             </blockquote>

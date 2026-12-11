@@ -1,30 +1,40 @@
-# Checklist de publicación (no ejecutado)
+# Publicación de la landing en el Vercel existente
 
-Cada paso requiere autorización explícita de Adriel. Nada de esto se hizo todavía.
+La landing se publica en **https://scopeedu.technology/landing** desde el proyecto de Vercel que ya
+sirve el dominio (`pfi-credenciales-verificables-y-perfil-formativo`, Root Directory `apps/web`).
+No se crea otro proyecto.
 
-## 1. Proyecto Vercel nuevo
-- [ ] Crear un proyecto **nuevo** en Vercel importando el repositorio (no reutilizar proyectos existentes).
-- [ ] Root Directory: `apps/landing`. Framework: Next.js. Install: `npm ci` (desde la raíz del monorepo). Build: `npm run build`. Output: lo maneja Next (`output: 'export'` → `out/`).
-- [ ] Variable `NEXT_PUBLIC_SITE_URL` = URL final con protocolo (define `og:image` y la canónica). Sin ella se usa `https://scopeedu.technology`.
-- [ ] Primer deploy en la URL `*.vercel.app`; revisar el sitio, la navegación por pasos y `/<url>/opengraph-image` (debe responder `image/png`; lo fija `vercel.json`).
-- [ ] Validar la tarjeta con el Post Inspector de LinkedIn sobre la URL de preview.
+## Cómo funciona
+- `apps/landing` sigue siendo una app independiente: export estático de Next con `basePath: '/landing'`.
+- `apps/web` tiene un `prebuild` (`scripts/embed-landing.mjs`) que compila la landing y copia `out/` en
+  `apps/web/public/landing/` (no versionado). Cada `npm run build` de la web, en Vercel o local, la regenera.
+- `apps/web/next.config.ts` reescribe `/landing` → `/landing/index.html` y sirve la imagen OG como PNG.
+- La landing no llama a la API, a la base, al servicio de IA ni a la red blockchain: funciona con AWS apagado.
 
-## 2. DID Documents públicos (preservación)
-El DID del emisor es `did:web:api.scopeedu.technology:did:issuers:055bb876-b98d-4925-a38c-e7e65aeea535`, que resuelve a
-`https://api.scopeedu.technology/did/issuers/055bb876-b98d-4925-a38c-e7e65aeea535/did.json`.
-- [ ] Copiar el `did.json` archivado (`Scope-Archivo/publico/did/055bb876-…/did.json`, sha256 `c4f5c055…`) sin modificar ni un byte.
-- [ ] Servirlo desde el mismo host `api.scopeedu.technology` y la misma ruta: agregar ese subdominio al proyecto Vercel (o a un proyecto estático mínimo separado) con el archivo en `public/did/issuers/<id>/did.json` y `Content-Type: application/did+json` o `application/json`.
-- [ ] Verificar: el hash del archivo servido coincide con el archivado, y el test `historical.test.ts` sigue pasando.
-- [ ] Viable solo mientras el dominio siga bajo control de Adriel. Las verificaciones on-chain en Base Sepolia no dependen de AWS.
+## Publicar (cuando se autorice)
+1. Mergear `landing/showcase` en `main` (o hacer un deploy de producción de esa rama desde Vercel).
+2. Vercel compila `apps/web` como siempre; el `prebuild` incorpora la landing. No hay cambios de configuración.
+3. Verificar `https://scopeedu.technology/landing`, `/landing#recorrido-objetivo` y `/landing/opengraph-image`.
+4. Refrescar la tarjeta en LinkedIn Post Inspector.
 
-## 3. Dominio
-- [ ] Antes de apagar AWS: bajar el TTL de los registros DNS de `scopeedu.technology` y `api.scopeedu.technology` (p. ej. 300 s) con 24 h de anticipación.
-- [ ] Agregar `scopeedu.technology` (y `www`) al proyecto Vercel; copiar los registros que Vercel indique (A/CNAME y verificación TXT).
-- [ ] Cambiar los registros en el proveedor DNS; esperar emisión del certificado; comprobar HTTPS en ambos hosts.
-- [ ] Redirecciones de rutas viejas de la app (`/login`, `/wallet`, `/verify`, `/issuer/*`) hacia `/` o `/#recorrido-verificacion`, en `vercel.json`.
-- [ ] Recién entonces apagar el ALB/ECS. Mantener el respaldo del archivo.
+## Apagado de AWS
+- En Vercel → Environment Variables (Production) agregar `SCOPE_ARCHIVE_MODE=true` y redeployar. Redirige (307,
+  reversible) `/`, `/login`, `/register`, `/wallet/*`, `/issuer/*`, `/verify/*`, `/share/*`, `/admin/*` y
+  recuperación de contraseña a `/landing`, con el paso del recorrido correspondiente. `/_next/*`, `/icon.png` y
+  `/landing/*` no se tocan.
+- Sin esa variable, la app original sigue funcionando igual que hoy.
 
-## 4. Verificación posterior
-- [ ] Sitio, tema claro/oscuro y móvil en el dominio final.
-- [ ] `og:image` absoluta apuntando al dominio final; LinkedIn Post Inspector refrescado.
-- [ ] El DID resuelve y la autoría de la credencial sigue comprobándose en el navegador.
+## DID del emisor (`api.scopeedu.technology`)
+- El DID archivado está en `apps/web/public/did-archive/issuers/055bb876-…/did.json`, idéntico byte a byte
+  (sha256 `c4f5c055…`) al que sirve hoy la API.
+- `next.config.ts` lo sirve **solo** cuando el host es `api.scopeedu.technology`, en la ruta original
+  `/did/issuers/<id>/did.json`, con `Content-Type: application/did+ld+json`.
+- Para activarlo, al apagar AWS: agregar el dominio `api.scopeedu.technology` a este mismo proyecto de Vercel y
+  cambiar su registro DNS (hoy apunta al ALB de AWS) al CNAME que indique Vercel. Hasta entonces no tiene efecto.
+
+## Pendiente para el dominio (no ejecutado)
+- [ ] Merge o deploy de producción (`/landing` publicada).
+- [ ] `SCOPE_ARCHIVE_MODE=true` en Production al apagar AWS.
+- [ ] Agregar `api.scopeedu.technology` al proyecto y cambiar su DNS (bajar antes el TTL).
+- [ ] Comprobar que el DID resuelve con el mismo sha256 desde Vercel.
+- [ ] Recién entonces apagar ALB/ECS.

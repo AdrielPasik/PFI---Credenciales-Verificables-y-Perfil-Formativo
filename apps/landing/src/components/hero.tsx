@@ -2,6 +2,7 @@ import { ArrowRight, BadgeCheck, Fingerprint, GraduationCap, Sparkles } from 'lu
 
 import data from '@/data/landing-data.json';
 import { formatDay, shortHash } from '@/components/ui';
+import { asset } from '@/lib/asset';
 
 const credential = data.featuredCredential;
 const verification = data.historicalVerification;
@@ -17,7 +18,7 @@ export function Hero() {
               <span aria-hidden className="logo-halo absolute inset-[8%] rounded-full bg-[radial-gradient(circle,rgba(56,189,248,0.45),transparent_68%)] blur-2xl" />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/brand/scope-logo-invertido-640.webp"
+                src={asset("/brand/scope-logo-invertido-640.webp")}
                 alt="Scope"
                 width={640}
                 height={640}

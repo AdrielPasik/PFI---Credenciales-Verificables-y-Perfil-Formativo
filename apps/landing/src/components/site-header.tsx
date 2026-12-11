@@ -2,6 +2,7 @@
 
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { asset } from '@/lib/asset';
 
 const LINKS = [
   ['#problema', 'El problema'],
@@ -43,7 +44,7 @@ export function SiteHeader() {
     >
       <div className="section-shell flex h-16 items-center justify-between gap-4">
         <a href="#inicio" className="flex items-center gap-2.5 text-white" aria-label="Scope, volver al inicio">
-          <img src="/brand/scope-logo-invertido-96.png" alt="" width={36} height={36} className="size-9 object-contain" />
+          <img src={asset("/brand/scope-logo-invertido-96.png")} alt="" width={36} height={36} className="size-9 object-contain" />
           <span className="text-lg font-bold tracking-tight">Scope</span>
         </a>
         <nav aria-label="Secciones" className="hidden items-center gap-1 md:flex">

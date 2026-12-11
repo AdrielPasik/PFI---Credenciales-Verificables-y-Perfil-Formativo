@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { asset } from '@/lib/asset';
 
 export function BrowserFrame({ url, children }: { url: string; children: ReactNode }) {
   return (
@@ -34,7 +35,7 @@ export function AppBar({ context, right }: { context: string; right?: ReactNode 
   return (
     <div className="ambient-header flex items-center justify-between gap-3 px-5 py-3 text-white">
       <span className="flex items-center gap-2.5">
-        <img src="/brand/scope-logo-invertido-96.png" alt="" width={28} height={28} className="size-7 object-contain" />
+        <img src={asset("/brand/scope-logo-invertido-96.png")} alt="" width={28} height={28} className="size-7 object-contain" />
         <span className="border-l border-white/20 pl-2.5 text-xs text-brand-100/85">{context}</span>
       </span>
       {right}

@@ -120,3 +120,6 @@ services/ai-service/*.key
 mejoras post 50%/*
 !mejoras post 50%/Implementación a aplicación móvil/
 !mejoras post 50%/Implementación a aplicación móvil/**
+
+# Landing incorporada en build (se genera desde apps/landing)
+apps/web/public/landing/

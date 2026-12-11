@@ -12,10 +12,10 @@ const description =
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://scopeedu.technology'),
-  alternates: { canonical: '/' },
+  alternates: { canonical: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/` },
   title,
   description,
-  icons: { icon: '/brand/scope-logo-invertido-96.png' },
+  icons: { icon: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/brand/scope-logo-invertido-96.png` },
   openGraph: { title, description, type: 'website', locale: 'es_AR', siteName: 'Scope' },
   twitter: { card: 'summary_large_image', title, description }
 };
