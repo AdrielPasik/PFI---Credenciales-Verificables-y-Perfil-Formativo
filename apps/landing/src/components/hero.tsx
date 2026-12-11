@@ -21,7 +21,7 @@ const d = (value: number) => ({ '--d': value }) as React.CSSProperties;
 
 export function Hero() {
   return (
-    <section id="inicio" aria-labelledby="hero-title" className="hero ambient-surface pt-24 pb-20 md:pt-32 md:pb-28">
+    <section id="inicio" aria-labelledby="hero-title" className="hero on-dark ambient-surface pt-24 pb-20 md:pt-32 md:pb-28">
       <div className="ambient-light" aria-hidden />
       <div className="hero-horizon" aria-hidden />
 
@@ -63,10 +63,10 @@ export function Hero() {
               </span>
             </span>
           </h1>
-          <p className="hero-in mt-7 max-w-xl text-lg leading-8 text-brand-100/85" style={d(4)}>
-            Scope reúne formación académica y complementaria en credenciales verificables, interpreta qué respalda cada una
-            y la contrasta, requisito por requisito, con búsquedas laborales, becas o admisiones. Cuando la evidencia no
-            alcanza, lo dice.
+          <p className="hero-in mt-7 max-w-xl text-lg leading-8 text-brand-100/90" style={d(4)}>
+            Scope reúne <span className="em">formación académica y complementaria</span> en credenciales verificables, interpreta
+            qué respalda cada una y la contrasta, <span className="em">requisito por requisito</span>, con búsquedas laborales,
+            becas o admisiones. <span className="em-mark">Cuando la evidencia no alcanza, lo dice.</span>
           </p>
           <div className="hero-in mt-9 flex flex-wrap items-center gap-3" style={d(5)}>
             <a

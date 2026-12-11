@@ -88,7 +88,7 @@ export function TracePanel({ trace, id }: { trace: Trace; id: string }) {
       <ol className="trace-line relative mt-5">
         <Layer index={0} kind="rules" icon={<Gavel className="size-4" aria-hidden />} title={`Requisito ${requirement.index + 1}`}>
           {requirement.text} <strong className="font-semibold text-text-strong">{STATE_LABEL[requirement.finalState] ?? requirement.finalState}.</strong>{' '}
-          El estado lo fija una política determinista, no el modelo.
+          <span className="em">El estado lo fija una política determinista, no el modelo.</span>
         </Layer>
 
         <Layer index={1} kind="reasoning" icon={<Quote className="size-4" aria-hidden />} title="Evidencia usada">

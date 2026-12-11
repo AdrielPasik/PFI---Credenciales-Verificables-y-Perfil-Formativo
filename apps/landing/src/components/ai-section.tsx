@@ -38,7 +38,12 @@ export function AiSection() {
           id="ia-title"
           eyebrow="Inteligencia artificial"
           title="Qué aporta la IA, y dónde termina"
-          lead="Las reglas solas no alcanzan para leer programas heterogéneos ni avisos en lenguaje natural. Por eso Scope combina tres capas con responsabilidades distintas, y controla cada una."
+          lead={
+            <>
+              Las reglas solas no alcanzan para leer programas heterogéneos ni avisos en lenguaje natural. Por eso Scope combina{' '}
+              <span className="em">tres capas con responsabilidades distintas</span>, y controla cada una.
+            </>
+          }
         />
         <ol className="mt-14 grid gap-5 lg:grid-cols-3">
           {LAYERS.map((layer, index) => (
