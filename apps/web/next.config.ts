@@ -25,11 +25,6 @@ const nextConfig: NextConfig = {
         ]
       },
       {
-        // La imagen Open Graph de la landing se exporta sin extensión.
-        source: '/landing/opengraph-image',
-        headers: [{ key: 'Content-Type', value: 'image/png' }]
-      },
-      {
         // DID Documents archivados, pedidos por la ruta original en el host del DID:
         // mismo tipo de contenido que servía la API.
         source: '/did/issuers/:issuer/did.json',

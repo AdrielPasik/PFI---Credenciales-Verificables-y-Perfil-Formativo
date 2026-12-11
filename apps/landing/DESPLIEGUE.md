@@ -8,13 +8,13 @@ No se crea otro proyecto.
 - `apps/landing` sigue siendo una app independiente: export estático de Next con `basePath: '/landing'`.
 - `apps/web` tiene un `prebuild` (`scripts/embed-landing.mjs`) que compila la landing y copia `out/` en
   `apps/web/public/landing/` (no versionado). Cada `npm run build` de la web, en Vercel o local, la regenera.
-- `apps/web/next.config.ts` reescribe `/landing` → `/landing/index.html` y sirve la imagen OG como PNG.
+- `apps/web/next.config.ts` reescribe `/landing` → `/landing/index.html` y la imagen OG se publica como `/landing/og.png`.
 - La landing no llama a la API, a la base, al servicio de IA ni a la red blockchain: funciona con AWS apagado.
 
 ## Publicar (cuando se autorice)
 1. Mergear `landing/showcase` en `main` (o hacer un deploy de producción de esa rama desde Vercel).
 2. Vercel compila `apps/web` como siempre; el `prebuild` incorpora la landing. No hay cambios de configuración.
-3. Verificar `https://scopeedu.technology/landing`, `/landing#recorrido-objetivo` y `/landing/opengraph-image`.
+3. Verificar `https://scopeedu.technology/landing`, `/landing#recorrido-objetivo` y `/landing/og.png`.
 4. Refrescar la tarjeta en LinkedIn Post Inspector.
 
 ## Apagado de AWS

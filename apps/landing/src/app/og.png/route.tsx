@@ -5,10 +5,9 @@ import { ImageResponse } from 'next/og';
 
 import data from '@/data/landing-data.json';
 
+// Imagen Open Graph exportada como archivo estático `og.png` (con extensión, para cualquier hosting).
 export const dynamic = 'force-static';
-export const alt = 'Scope: credenciales verificables y análisis de evidencia formativa. Proyecto Final de Ingeniería Informática, UADE 2026.';
-export const size = { width: 1200, height: 630 };
-export const contentType = 'image/png';
+const size = { width: 1200, height: 630 };
 
 const credential = data.featuredCredential;
 const summary = data.reasoning.stateSummary;
@@ -27,7 +26,7 @@ async function inter(weight: 500 | 700, text: string) {
   }
 }
 
-export default async function OpenGraphImage() {
+export async function GET() {
   const logo = await readFile(path.join(process.cwd(), 'public/brand/Logo Scope Invertido.png'));
   const logoSrc = `data:image/png;base64,${logo.toString('base64')}`;
 
@@ -160,3 +159,4 @@ export default async function OpenGraphImage() {
     { ...size, fonts: fonts.length ? fonts : undefined }
   );
 }
+
