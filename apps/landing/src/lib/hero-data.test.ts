@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import data from '@/data/landing-data.json';
 
-/** La portada muestra dos credenciales "detrás" de la destacada: deben ser reales y haber aportado evidencia. */
-const BEHIND = ['Ingeniería de Datos I', 'Análisis de datos con Python para negocios'];
+/** La figura de la portada muestra la credencial destacada y otras tres: deben ser reales y haber aportado evidencia. */
+const BEHIND = ['Ingeniería de Datos I', 'Análisis de datos con Python para negocios', 'Análisis y Visualización de Datos con Power BI'];
 
 describe('portada', () => {
   it('las credenciales del escenario existen en la wallet real', () => {
@@ -18,5 +18,9 @@ describe('portada', () => {
   it('el recuento del chip de objetivo sale del resultado histórico sin modificar', () => {
     const supported = data.reasoning.results.filter((result) => result.finalState === 'SUPPORTED').length;
     expect(supported).toBe(data.reasoning.stateSummary.supportedCount);
+  });
+
+  it('la figura cuenta las credenciales restantes de la wallet sin inventarlas', () => {
+    expect(data.wallet.length - (BEHIND.length + 1)).toBe(data.profile.credentialsCount - 4);
   });
 });

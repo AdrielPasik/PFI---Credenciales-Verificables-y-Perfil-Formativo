@@ -756,3 +756,259 @@ li,
 dd {
   text-wrap-style: pretty;
 }
+
+/* ───────────── v7 · Dirección artística: la trayectoria como figura ───────────── */
+
+/* Línea de trayectoria de fondo (motivo de la portada de la defensa): se traza una vez. */
+.hero-trajectory {
+  z-index: -1;
+}
+.traj-line {
+  stroke: rgb(143 213 217 / 0.28);
+  stroke-width: 1.25;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: thread-draw 2400ms cubic-bezier(0.6, 0, 0.2, 1) 200ms forwards;
+}
+.traj-node circle:first-child {
+  stroke: rgb(143 213 217 / 0.3);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.traj-node circle:last-child {
+  fill: rgb(143 213 217 / 0.55);
+}
+.traj-node {
+  opacity: 0;
+  animation: node-in 500ms ease forwards;
+  animation-delay: calc(500ms + var(--d, 0) * 300ms);
+}
+
+/* Figura: credenciales → hilos → perfil → oportunidad, en ese orden. */
+.fig-in {
+  animation: rise-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--d, 0) * 110ms);
+}
+.fig-pop {
+  animation: fig-pop 700ms cubic-bezier(0.2, 0.8, 0.2, 1.1) both;
+  animation-delay: calc(var(--d, 0) * 110ms + 350ms);
+}
+@keyframes fig-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fig-thread {
+  stroke: rgb(143 213 217 / 0.7);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: thread-draw 900ms cubic-bezier(0.6, 0, 0.2, 1) forwards;
+  animation-delay: calc(700ms + var(--d, 0) * 140ms);
+}
+.fig-thread-strong {
+  stroke: #8fd5d9;
+  stroke-width: 2;
+  animation-delay: 1500ms;
+}
+.fig-node {
+  fill: #8fd5d9;
+  opacity: 0;
+  animation: node-in 300ms ease forwards;
+  animation-delay: calc(600ms + var(--d, 0) * 140ms);
+}
+.fig-ring {
+  stroke: #8fd5d9;
+  stroke-width: 1.5;
+  fill: var(--traza-inverse);
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  animation: node-in 300ms ease 1450ms forwards;
+}
+/* Los requisitos del objetivo se marcan uno a uno: 6 respaldados, 1 sin conclusión. */
+.req-dot {
+  animation: dot-in 260ms ease both;
+  animation-delay: calc(1900ms + var(--d, 0) * 90ms);
+}
+@keyframes dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Versión móvil: el hilo baja por la izquierda y une las tres etapas. */
+.stack-thread {
+  background: linear-gradient(#8fd5d9, rgb(143 213 217 / 0.15));
+}
+.hero-stack-label {
+  position: relative;
+  padding-left: 2rem;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #a7e3e4;
+}
+.hero-stack-label::before {
+  content: '';
+  position: absolute;
+  left: calc(0.95rem - 4px);
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 999px;
+  background: var(--traza-inverse);
+  border: 1.5px solid #8fd5d9;
+}
+
+/* Enlace secundario editorial: subrayado que crece, no un segundo botón. */
+.link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 100% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 2px;
+  transition: background-size 250ms ease;
+}
+.link-underline:hover {
+  background-size: 35% 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .traj-line,
+  .fig-thread {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .traj-node,
+  .fig-node,
+  .fig-ring {
+    animation: none;
+    opacity: 1;
+  }
+  .fig-in,
+  .fig-pop,
+  .req-dot {
+    animation: none;
+  }
+}
+
+/* Arquitectura: zonas, conexiones reales y foco en el componente elegido. */
+.arch-zone {
+  margin-bottom: 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #a7e3e4;
+}
+.arch-edge path {
+  fill: none;
+  stroke: rgb(143 213 217 / 0.35);
+  stroke-width: 1.5;
+  transition:
+    stroke 300ms ease,
+    stroke-width 300ms ease;
+}
+.arch-edge text {
+  fill: rgb(214 230 240 / 0.8);
+  font-size: 11px;
+}
+.arch-edge.is-on path {
+  stroke: #8fd5d9;
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  animation: edge-flow 900ms linear infinite;
+}
+@keyframes edge-flow {
+  to {
+    stroke-dashoffset: -11;
+  }
+}
+.arch-node.is-dim {
+  opacity: 0.55;
+}
+.arch-node:hover {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arch-edge.is-on path {
+    animation: none;
+    stroke-dasharray: none;
+  }
+}
+
+/* Actores: una cadena con verbos, no tres tarjetas sueltas. La línea se traza al entrar. */
+/* Móvil: un tramo por actor, de su nodo al siguiente (la línea termina en el último). */
+@media (max-width: 47.99rem) {
+  .actor:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: calc(1.75rem - 1px);
+    top: 3.5rem;
+    bottom: -2.5rem;
+    width: 2px;
+    background: linear-gradient(var(--traza-accent), var(--traza-accent-tint));
+    transform-origin: top;
+    transform: scaleY(0);
+    transition: transform 700ms cubic-bezier(0.6, 0, 0.2, 1);
+    transition-delay: calc(200ms + var(--d, 0) * 300ms);
+  }
+  .actor-chain.is-visible .actor::after,
+  html:not(.js) .actor::after {
+    transform: none;
+  }
+}
+@media (min-width: 48rem) {
+  .actor-chain::before {
+    content: '';
+    position: absolute;
+    transition: transform 1100ms cubic-bezier(0.6, 0, 0.2, 1) 200ms;
+    left: 3.5rem;
+    right: calc((100% - 4rem) / 3 - 1.75rem);
+    top: calc(1.75rem - 1px);
+    bottom: auto;
+    width: auto;
+    height: 2px;
+    background: linear-gradient(90deg, var(--traza-accent), var(--traza-accent-tint));
+    transform-origin: left;
+    transform: scaleX(0);
+  }
+}
+.actor-chain.is-visible::before,
+html:not(.js) .actor-chain::before {
+  transform: none;
+}
+.actor-verb {
+  position: relative;
+  z-index: 1;
+}
+.actor-node {
+  transition:
+    transform 300ms ease,
+    border-color 300ms ease;
+}
+.actor:hover .actor-node {
+  transform: translateY(-2px);
+  border-color: var(--traza-accent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .actor-chain::before,
+  .actor::after {
+    transition: none !important;
+    transform: none !important;
+  }
+}

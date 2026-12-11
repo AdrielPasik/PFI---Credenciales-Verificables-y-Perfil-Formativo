@@ -31,7 +31,7 @@ export function HeroStage({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div ref={ref} onPointerMove={move} onPointerLeave={leave} className="hero-stage relative mx-auto w-full max-w-[30rem] lg:max-w-none" aria-hidden>
+    <div ref={ref} onPointerMove={move} onPointerLeave={leave} className="hero-stage relative mx-auto hidden w-full max-w-[40rem] sm:block lg:max-w-none">
       {children}
     </div>
   );
