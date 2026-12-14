@@ -139,8 +139,9 @@ export function Architecture() {
             lead="Clientes livianos, una API que decide, un servicio de IA que interpreta y una red pública que solo guarda huellas. Elegí un componente para ver qué hace y con qué se conecta."
           />
           <p className="reveal rounded-card border border-white/15 px-4 py-3 text-xs leading-5 text-brand-100/85">
-            <strong className="font-semibold text-white">Estado histórico.</strong> Es la arquitectura desplegada para la
-            demostración del proyecto. Este sitio es estático y no depende de ella.
+            <strong className="font-semibold text-white">Desplegada en AWS, hoy en reposo.</strong> Es la arquitectura que
+            funcionó durante la demostración. Este sitio es estático y no depende de ella.{' '}
+            <a href="#despliegue" className="link-underline font-semibold text-white">Ver su estado</a>
           </p>
         </div>
 

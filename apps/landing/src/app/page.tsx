@@ -1,6 +1,7 @@
 import { Actors } from '@/components/actors';
 import { AiSection } from '@/components/ai-section';
 import { Architecture } from '@/components/architecture';
+import { DeploymentStatus } from '@/components/deployment-status';
 import { Hero } from '@/components/hero';
 import { Problem } from '@/components/problem';
 import { RevealObserver } from '@/components/reveal-observer';
@@ -22,6 +23,7 @@ export default function HomePage() {
         <Showcase />
         <AiSection />
         <Architecture />
+        <DeploymentStatus />
         <Project />
       </main>
       <Footer />
