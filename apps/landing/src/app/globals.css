@@ -1012,3 +1012,10 @@ html:not(.js) .actor-chain::before {
     transform: none !important;
   }
 }
+
+/* v8 — estado del despliegue */
+.status-pulse { box-shadow: 0 0 0 0 color-mix(in oklch, currentColor 40%, transparent); animation: status-pulse 2.4s ease-out infinite; color: inherit; }
+@keyframes status-pulse { 0% { box-shadow: 0 0 0 0 oklch(0.65 0.15 155 / 0.45); } 70%, 100% { box-shadow: 0 0 0 7px oklch(0.65 0.15 155 / 0); } }
+@media (prefers-reduced-motion: reduce) { .status-pulse { animation: none; } }
+.deploy-rail::before { content: ''; position: absolute; top: 0.45rem; left: 1.75rem; right: 1.75rem; height: 2px; display: none; background: linear-gradient(90deg, var(--color-brand-600) 0%, var(--color-brand-600) 62%, color-mix(in oklch, var(--color-text-subtle) 50%, transparent) 70%); }
+@media (min-width: 768px) { .deploy-rail::before { display: block; } }
